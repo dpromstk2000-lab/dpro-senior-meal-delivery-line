@@ -1,0 +1,90 @@
+============================================================
+STEP HAISHOKU-7 検査報告
+DPRO 高齢者向け配食・宅配弁当 LINE
+検査日: 2026-07-29
+============================================================
+
+【対象】
+Worker: HAISHOKU-7-WORKER-20260729
+Frontend: HAISHOKU-7-FRONTEND-20260729
+Required DB: HAISHOKU-1-DB-20260728
+Supabase: liff-salon-reserve
+Expected project ref: cbknucemarcpbscirzyv
+
+【実装内容】
+1. LINE通知文面プレビューAPI
+2. デモ通知シミュレーションAPI
+3. 配達完了・不在等の通知処理
+4. 変更依頼承認・対応不可の通知処理
+5. 本番LINE Push API処理
+6. system-checkへのLINE通知設定検査追加
+7. 営業前system-check画面
+8. デモデータ再準備画面
+
+【Worker回帰検査】
+・基準Workerの固定APIルート: 26本
+・HAISHOKU-7固定APIルート: 28本
+・既存ルート保持: 26 / 26 合格
+・新規ルート: 2 / 2 合格
+・動的APIルート: 7本を維持
+・Worker容量: 151,835 bytes → 167,339 bytes
+・JavaScript構文: 合格
+
+【新規API】
+POST /v1/admin/notifications/preview
+POST /v1/admin/notifications/test
+
+【フロントエンド検査】
+・JavaScript構文: 7ファイル合格
+・HTML構造: 5画面合格
+・重複ID: 0件
+・ローカル参照不足: 0件
+・HTML/JavaScript ID整合: 合格
+・公開ファイルへのSecret実値埋込み: 0件
+
+【自動検査】
+静的検査: 38項目合格 / 0項目失敗
+
+内訳:
+・構文
+・HTML構造
+・参照ファイル
+・画面ID整合
+・Workerルート回帰
+・新規通知API
+・バージョン整合
+・通知関数存在
+・秘密情報検査
+・system-check必須UI
+・Worker容量回帰
+
+【通知文面ランタイム検査】
+・配達完了文面: 合格
+・不在連絡文面: 合格
+・変更依頼承認文面: 合格
+
+【模擬API経路検査】
+実際のWorker.fetchを使用し、Supabase応答を模擬して検査。
+・管理者ログイン: 合格
+・通知プレビュー: 合格
+・通知テスト: simulated / 合格
+・system-check: ok=true / stage=HAISHOKU-7
+・承認済みLINE連携件数表示: 合格
+
+【安全性】
+・デモ環境ではLINE実送信なし
+・本番テスト通知は確認文字列必須
+・通知テストに二重送信防止を適用
+・通知テストを監査ログ対象化
+・LINE通知失敗が配達結果登録そのものを破壊しない設計
+・既存のSupabaseプロジェクトガードを維持
+・既存の本番/デモ環境ガードを維持
+
+【未実施・ユーザー確認対象】
+・実CloudflareへのDeploy
+・実Supabase接続でのsystem-check
+・GitHub Pages上のsystem-check画面確認
+・本番LINE Channel Access Tokenによる実送信
+
+本番LINE実送信はデモSTEPの対象外です。
+実環境の最終確認はDeploy後のsystem-check画面で行います。

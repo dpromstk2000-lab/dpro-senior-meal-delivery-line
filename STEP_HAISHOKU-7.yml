@@ -1,0 +1,76 @@
+step:
+  id: HAISHOKU-7
+  system: DPRO 高齢者向け配食・宅配弁当 LINE
+  purpose: LINE通知・デモ再準備・営業前system-check統合
+  date: 2026-07-29
+
+versions:
+  worker: HAISHOKU-7-WORKER-20260729
+  frontend: HAISHOKU-7-FRONTEND-20260729
+  database_required: HAISHOKU-1-DB-20260728
+
+infrastructure:
+  supabase_project: liff-salon-reserve
+  supabase_project_ref: cbknucemarcpbscirzyv
+  cloudflare_worker: dpro-senior-meal-delivery-line-api
+  github_repository: dpromstk2000-lab/dpro-senior-meal-delivery-line
+  facility_code: dpro_haishoku_demo
+  environment: demo
+
+worker_changes:
+  base: HAISHOKU-4-R2完全版Worker
+  preserve_all_existing_routes: true
+  added_routes:
+    - POST /v1/admin/notifications/preview
+    - POST /v1/admin/notifications/test
+  added_features:
+    - 配達完了・不在等のLINE通知文面生成
+    - 変更依頼判定後のLINE通知文面生成
+    - デモ環境ではLINE実送信をせずシミュレーション
+    - 本番LINE Push API送信処理
+    - LINE通知設定を含むsystem-check拡張
+    - 通知テストの監査ログ・二重送信防止
+
+frontend_changes:
+  update_files:
+    - admin-config.js
+    - admin.css
+    - owner.html
+    - reception.html
+    - owner-ipad.html
+    - staff.html
+  add_files:
+    - system-check.html
+    - system-check.js
+  added_features:
+    - 営業前一括検査画面
+    - LINE通知文面プレビュー
+    - デモ通知シミュレーション
+    - デモデータ再準備
+    - Worker・DB・CORS・本番ガード等の結果表示
+
+supabase:
+  sql_execution_required: false
+  reason: HAISHOKU-1 DBにLINE連携・通知設定・デモ準備関数が実装済み
+
+automated_tests:
+  javascript_syntax: pass
+  html_structure: pass
+  html_js_id_consistency: pass
+  existing_worker_routes_retained: 26/26
+  new_worker_routes: 2/2
+  static_checks: 38/38
+  notification_message_runtime: pass
+  mocked_api_route_runtime: pass
+  zip_integrity: pending_at_build
+  real_line_push: not_executed_in_demo
+
+user_actions:
+  - Cloudflare Workerをworker.jsへ全文張り替えてDeploy
+  - /v1/system/versionでHAISHOKU-7を確認
+  - GitHubへ指定8ファイルをアップロード
+  - system-check.html?demo=1で一括検査
+
+next_step:
+  id: HAISHOKU-8
+  purpose: 全画面回帰検査・本番切替ガード・完成判定

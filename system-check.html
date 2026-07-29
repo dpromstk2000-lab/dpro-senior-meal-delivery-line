@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="DPRO 高齢者配食サービスの営業前システム検査画面です。">
+    <meta name="theme-color" content="#245d4c">
+    <title>システム検査 | DPRO 高齢者配食サービス</title>
+    <link rel="stylesheet" href="admin.css?v=HAISHOKU-7">
+    <script src="admin-config.js?v=HAISHOKU-7" defer></script>
+    <script src="system-check.js?v=HAISHOKU-7" defer></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">本文へ移動</a>
+    <header class="site-header">
+      <div class="site-header__inner">
+        <a class="brand" href="index.html">DPRO 配食・システム検査</a>
+        <nav class="header-nav" aria-label="管理メニュー">
+          <a href="owner.html">管理画面</a>
+          <a href="reception.html">電話受付</a>
+          <a href="owner-ipad.html?demo=1">厨房・配達準備</a>
+          <a href="staff.html?demo=1">配達スタッフ</a>
+          <button id="logout-button" type="button" hidden>ログアウト</button>
+        </nav>
+      </div>
+    </header>
+
+    <main id="main" class="main" tabindex="-1">
+      <section aria-labelledby="page-title">
+        <p class="eyebrow">営業前一括検査</p>
+        <h1 id="page-title">システムの安全確認</h1>
+        <p class="lead">
+          Worker、Supabase、電話番号正規化、重複防止、CORS、デモデータ、LINE連携をまとめて確認します。
+        </p>
+      </section>
+
+      <div id="page-message" class="message message--info" hidden></div>
+
+      <section id="login-panel" class="section panel" aria-labelledby="login-title">
+        <p class="eyebrow">管理者認証</p>
+        <h2 id="login-title">検査画面を開く</h2>
+        <form id="admin-login-form" novalidate>
+          <div class="form-grid">
+            <div class="field">
+              <label for="facility-code">事業所コード<span class="required">必須</span></label>
+              <input id="facility-code" name="facilityCode" maxlength="64" required>
+            </div>
+            <div class="field">
+              <label for="management-code">管理コード<span class="required">必須</span></label>
+              <input id="management-code" name="managementCode" type="password" inputmode="numeric" autocomplete="off" minlength="4" maxlength="128" required>
+            </div>
+          </div>
+          <div class="button-row">
+            <button id="login-button" class="button" type="submit">検査画面を開く</button>
+            <button id="clear-code-button" class="button button--secondary" type="button">入力を消す</button>
+          </div>
+        </form>
+      </section>
+
+      <section id="check-app" class="section" hidden aria-label="システム検査機能">
+        <section class="panel" aria-labelledby="run-title">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">現在の状態</p>
+              <h2 id="run-title">一括検査</h2>
+            </div>
+            <button id="run-check-button" class="button" type="button">一括検査を実行</button>
+          </div>
+          <dl class="system-summary">
+            <div><dt>総合結果</dt><dd id="summary-status">未実行</dd></div>
+            <div><dt>Worker</dt><dd id="summary-worker">—</dd></div>
+            <div><dt>Database</dt><dd id="summary-database">—</dd></div>
+            <div><dt>検査日時</dt><dd id="summary-checked-at">—</dd></div>
+          </dl>
+        </section>
+
+        <section class="section" aria-labelledby="result-title">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">検査項目ごとの結果</p>
+              <h2 id="result-title">検査結果</h2>
+            </div>
+          </div>
+          <div id="check-results" class="check-grid" aria-live="polite">
+            <p class="empty">「一括検査を実行」を押してください。</p>
+          </div>
+        </section>
+
+        <section class="section panel" aria-labelledby="notification-title">
+          <p class="eyebrow">LINE通知接続</p>
+          <h2 id="notification-title">通知内容のプレビュー・デモ検査</h2>
+          <p class="field-hint">
+            デモ環境ではLINEへ実送信せず、送信対象と文面だけを安全に検査します。
+          </p>
+          <div class="form-grid">
+            <div class="field">
+              <label for="recipient-no">利用者番号</label>
+              <input id="recipient-no" value="DEMO-RCP-001" maxlength="64">
+            </div>
+            <div class="field">
+              <label for="notification-type">通知種別</label>
+              <select id="notification-type">
+                <option value="test">接続テスト</option>
+                <option value="delivery_completed">配達完了</option>
+                <option value="delivery_attention">不在・配達できず</option>
+                <option value="change_request_decision">変更依頼の回答</option>
+              </select>
+            </div>
+            <div class="field field--full">
+              <label for="notification-message">補足文</label>
+              <textarea id="notification-message" maxlength="500" placeholder="接続テストでは空欄でも構いません。"></textarea>
+            </div>
+          </div>
+          <div class="button-row">
+            <button id="preview-button" class="button button--secondary" type="button">通知文面を確認</button>
+            <button id="test-notification-button" class="button" type="button">デモ通知検査を実行</button>
+          </div>
+          <div id="notification-preview" class="notification-preview" aria-live="polite">まだ検査していません。</div>
+        </section>
+
+        <section class="section panel danger-zone" aria-labelledby="demo-title">
+          <p class="eyebrow">デモ環境専用</p>
+          <h2 id="demo-title">デモデータを再準備</h2>
+          <p>
+            デモ注文・配達便・配達先を基準状態へ戻します。本番事業所ではWorker側で自動停止します。
+          </p>
+          <button id="prepare-demo-button" class="button button--danger" type="button">デモデータを再準備</button>
+        </section>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="site-footer__inner">
+        <p>システム検査とデモ再準備は管理者だけが実行できます。</p>
+        <p id="version" class="version"></p>
+      </div>
+    </footer>
+  </body>
+</html>

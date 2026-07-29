@@ -678,3 +678,140 @@ input:focus, select:focus, textarea:focus {
     background: rgba(255,255,255,.97);
   }
 }
+
+
+/* HAISHOKU-7 system-check */
+.check-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: end;
+}
+
+.check-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.check-card {
+  background: #fff;
+  border: 1px solid #cbd9d4;
+  border-radius: 14px;
+  padding: 18px;
+  box-shadow: 0 10px 24px rgba(25, 62, 50, 0.06);
+}
+
+.check-card__top {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: flex-start;
+  margin-bottom: 10px;
+}
+
+.check-card h3 {
+  margin: 0;
+  font-size: 1.06rem;
+}
+
+.check-card p {
+  margin: 6px 0 0;
+}
+
+.check-detail {
+  margin: 0;
+  font-size: 0.92rem;
+  overflow-wrap: anywhere;
+}
+
+.check-status {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 76px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  font-weight: 800;
+  font-size: 0.82rem;
+  white-space: nowrap;
+}
+
+.check-status--pass {
+  color: #15533f;
+  background: #e6f4ed;
+}
+
+.check-status--pending,
+.check-status--recommended {
+  color: #765000;
+  background: #fff3cd;
+}
+
+.check-status--fail {
+  color: #8a1f24;
+  background: #fbe8e9;
+}
+
+.check-status--unknown {
+  color: #485752;
+  background: #edf1ef;
+}
+
+.system-summary {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.system-summary > div {
+  border: 1px solid #d6e1dd;
+  border-radius: 12px;
+  background: #fff;
+  padding: 14px;
+}
+
+.system-summary dt {
+  font-weight: 700;
+  font-size: 0.86rem;
+  color: #486259;
+}
+
+.system-summary dd {
+  margin: 5px 0 0;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+.notification-preview {
+  white-space: pre-wrap;
+  border-left: 5px solid #246b54;
+  background: #f2f8f5;
+  padding: 16px;
+  border-radius: 10px;
+  min-height: 72px;
+}
+
+.danger-zone {
+  border: 1px solid #e6c58c;
+  background: #fffaf0;
+}
+
+@media (max-width: 980px) {
+  .check-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .system-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .check-grid,
+  .system-summary {
+    grid-template-columns: 1fr;
+  }
+  .check-actions > * {
+    width: 100%;
+  }
+}
