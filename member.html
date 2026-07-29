@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta
+      name="description"
+      content="DPRO 高齢者配食サービスの配達予定・履歴・変更依頼を確認できます。"
+    >
+    <meta name="theme-color" content="#245d4c">
+    <title>ご利用者・ご家族ページ | DPRO 高齢者配食サービス</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="https://static.line-scdn.net/liff/edge/2/sdk.js" defer></script>
+    <script src="config.js" defer></script>
+    <script src="member.js" defer></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">本文へ移動</a>
+    <header class="site-header">
+      <div class="site-header__inner">
+        <a class="brand" href="index.html">DPRO 高齢者配食サービス</a>
+        <nav class="header-nav" aria-label="主要メニュー">
+          <a href="index.html">献立・ご案内</a>
+          <button id="logout-button" type="button" hidden>ログアウト</button>
+        </nav>
+      </div>
+    </header>
+
+    <main id="main" class="main" tabindex="-1">
+      <section aria-labelledby="page-title">
+        <p class="eyebrow">ご利用者・ご家族ページ</p>
+        <h1 id="page-title">配達予定と変更依頼</h1>
+        <p class="lead">
+          今後のお届け予定、定期利用の内容、過去の配達、事業所への変更依頼を確認できます。
+        </p>
+      </section>
+
+      <div class="notice">
+        <strong>緊急の変更・体調に関する連絡：</strong>
+        この画面の依頼は即時確定ではありません。締切後の変更や緊急時は、
+        必ず事業所へお電話ください。
+      </div>
+
+      <div id="page-message" class="message message--info" hidden></div>
+
+      <section id="login-panel" class="section panel" aria-labelledby="login-title">
+        <p class="eyebrow">本人確認</p>
+        <h2 id="login-title">デモ画面を開く</h2>
+        <p>
+          デモ確認コードを入力すると、架空のご利用者データで操作を確認できます。
+          入力内容は端末へ保存しません。
+        </p>
+        <form id="demo-login-form" novalidate>
+          <div class="field">
+            <label for="demo-access-code">
+              デモ確認コード<span class="required">必須</span>
+            </label>
+            <input
+              id="demo-access-code"
+              name="demoAccessCode"
+              type="password"
+              inputmode="numeric"
+              autocomplete="off"
+              minlength="4"
+              maxlength="128"
+              required
+            >
+            <p class="field-hint">デモ環境の確認コードは「1234」です。</p>
+          </div>
+          <div class="button-row">
+            <button id="demo-login-button" class="button" type="submit">
+              デモ画面を開く
+            </button>
+            <button
+              id="clear-code-button"
+              class="button button--secondary"
+              type="button"
+            >
+              入力を消す
+            </button>
+          </div>
+        </form>
+        <p id="line-login-note" class="field-hint">
+          本番では、LINE内で本人確認して自動的にこの画面を開きます。
+        </p>
+      </section>
+
+      <section id="member-app" class="section" hidden aria-label="会員メニュー">
+        <dl class="summary-list" aria-label="利用者情報">
+          <div>
+            <dt>ご利用者</dt>
+            <dd id="recipient-name">—</dd>
+          </div>
+          <div>
+            <dt>利用者番号</dt>
+            <dd id="recipient-number">—</dd>
+          </div>
+          <div>
+            <dt>閲覧者</dt>
+            <dd id="viewer-role">—</dd>
+          </div>
+        </dl>
+
+        <div class="tabs" role="tablist" aria-label="会員ページの内容">
+          <button
+            id="tab-upcoming"
+            class="tab"
+            type="button"
+            role="tab"
+            aria-selected="true"
+            aria-controls="panel-upcoming"
+            data-panel="panel-upcoming"
+          >
+            今後の配達
+          </button>
+          <button
+            id="tab-schedules"
+            class="tab"
+            type="button"
+            role="tab"
+            aria-selected="false"
+            aria-controls="panel-schedules"
+            data-panel="panel-schedules"
+            tabindex="-1"
+          >
+            定期利用
+          </button>
+          <button
+            id="tab-history"
+            class="tab"
+            type="button"
+            role="tab"
+            aria-selected="false"
+            aria-controls="panel-history"
+            data-panel="panel-history"
+            tabindex="-1"
+          >
+            配達履歴
+          </button>
+          <button
+            id="tab-requests"
+            class="tab"
+            type="button"
+            role="tab"
+            aria-selected="false"
+            aria-controls="panel-requests"
+            data-panel="panel-requests"
+            tabindex="-1"
+          >
+            変更依頼
+          </button>
+        </div>
+
+        <section
+          id="panel-upcoming"
+          class="section panel"
+          role="tabpanel"
+          aria-labelledby="tab-upcoming"
+          tabindex="0"
+        >
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">14日先まで</p>
+              <h2>今後の配達</h2>
+            </div>
+            <p>内容の確定状態をご確認ください</p>
+          </div>
+          <div id="upcoming-list" class="stack" aria-live="polite"></div>
+        </section>
+
+        <section
+          id="panel-schedules"
+          class="section panel"
+          role="tabpanel"
+          aria-labelledby="tab-schedules"
+          tabindex="0"
+          hidden
+        >
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">登録中の内容</p>
+              <h2>定期利用</h2>
+            </div>
+          </div>
+          <div id="schedule-list" class="stack" aria-live="polite"></div>
+        </section>
+
+        <section
+          id="panel-history"
+          class="section panel"
+          role="tabpanel"
+          aria-labelledby="tab-history"
+          tabindex="0"
+          hidden
+        >
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">過去90日から30日先まで</p>
+              <h2>配達履歴</h2>
+            </div>
+            <button id="reload-history-button" class="button button--secondary" type="button">
+              履歴を再読込
+            </button>
+          </div>
+          <div id="history-list" class="stack" aria-live="polite"></div>
+        </section>
+
+        <section
+          id="panel-requests"
+          class="section panel"
+          role="tabpanel"
+          aria-labelledby="tab-requests"
+          tabindex="0"
+          hidden
+        >
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">事業所が確認して回答します</p>
+              <h2>変更依頼を送る</h2>
+            </div>
+          </div>
+          <form id="change-request-form" novalidate>
+            <div class="form-grid">
+              <div class="field field--full">
+                <label for="request-type">
+                  依頼内容<span class="required">必須</span>
+                </label>
+                <select id="request-type" name="requestType" required>
+                  <option value="">選択してください</option>
+                  <option value="pause">配食を休止したい</option>
+                  <option value="add">配食を追加したい</option>
+                  <option value="resume">配食を再開したい</option>
+                  <option value="schedule_change">曜日・時間帯を変更したい</option>
+                  <option value="meal_plan_change">お弁当の種類を変更したい</option>
+                  <option value="delivery_method_change">受け渡し方法を変更したい</option>
+                  <option value="address_change">お届け先を変更したい</option>
+                  <option value="cancel_contract">定期利用を終了したい</option>
+                </select>
+              </div>
+              <div id="target-date-field" class="field">
+                <label for="target-date">
+                  対象日<span id="target-date-required" class="required">必須</span>
+                </label>
+                <input id="target-date" name="targetDate" type="date">
+              </div>
+              <div id="meal-period-field" class="field">
+                <label for="meal-period">
+                  昼食・夕食<span id="meal-period-required" class="required">必須</span>
+                </label>
+                <select id="meal-period" name="mealPeriod">
+                  <option value="">選択してください</option>
+                  <option value="lunch">昼食</option>
+                  <option value="dinner">夕食</option>
+                </select>
+              </div>
+              <div class="field field--full">
+                <label for="request-note">
+                  詳しい内容<span class="required">必須</span>
+                </label>
+                <textarea
+                  id="request-note"
+                  name="requestNote"
+                  maxlength="1000"
+                  required
+                  placeholder="例：8月5日の夕食を休止したいです。"
+                ></textarea>
+                <p class="field-hint">
+                  個人番号、口座情報、医療記録などの機密情報は入力しないでください。
+                </p>
+              </div>
+            </div>
+            <div class="button-row">
+              <button id="request-submit-button" class="button" type="submit">
+                内容を確認して送信
+              </button>
+              <button id="request-reset-button" class="button button--secondary" type="reset">
+                入力を消す
+              </button>
+            </div>
+          </form>
+
+          <div class="section">
+            <h3>送信済みの変更依頼</h3>
+            <div id="request-list" class="stack" aria-live="polite"></div>
+          </div>
+        </section>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="site-footer__inner">
+        <p>この画面に職員用の内部メモは表示されません。</p>
+        <p id="version" class="version"></p>
+      </div>
+    </footer>
+  </body>
+</html>

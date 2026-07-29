@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta
+      name="description"
+      content="DPRO 高齢者配食サービスのお弁当、献立、配達時間をご案内します。"
+    >
+    <meta name="theme-color" content="#245d4c">
+    <title>DPRO 高齢者配食サービス</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="config.js" defer></script>
+    <script src="index.js" defer></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">本文へ移動</a>
+    <header class="site-header">
+      <div class="site-header__inner">
+        <a class="brand" href="index.html">DPRO 高齢者配食サービス</a>
+        <nav class="header-nav" aria-label="主要メニュー">
+          <a href="#menus">献立を見る</a>
+          <a href="member.html">ご利用者・ご家族</a>
+        </nav>
+      </div>
+    </header>
+
+    <main id="main" class="main" tabindex="-1">
+      <section class="hero" aria-labelledby="hero-title">
+        <div>
+          <p class="eyebrow">毎日の食事と見守りを、安心につなげます</p>
+          <h1 id="hero-title">
+            食べやすく、続けやすい<br>ご自宅へのお弁当
+          </h1>
+          <p class="lead">
+            昼食・夕食をご自宅へお届けします。お弁当の種類や今後の献立を、
+            見やすい文字でいつでも確認できます。
+          </p>
+          <div class="button-row">
+            <a class="button" href="#plans">お弁当の種類を見る</a>
+            <a class="button button--secondary" href="member.html">
+              配達予定・変更依頼
+            </a>
+          </div>
+        </div>
+        <div class="hero__badge" aria-label="昼食と夕食に対応">
+          <div>
+            <strong>昼食・夕食</strong>
+            1食ずつ丁寧にお届け
+          </div>
+        </div>
+      </section>
+
+      <div id="page-message" class="message message--info" hidden></div>
+
+      <section class="section" aria-labelledby="facility-title">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">事業所のご案内</p>
+            <h2 id="facility-title">配達サービス</h2>
+          </div>
+          <p id="environment-label">情報を読み込んでいます</p>
+        </div>
+        <div class="panel">
+          <dl id="facility-info" class="meta-list" aria-live="polite">
+            <dt>事業所名</dt>
+            <dd>読み込み中です</dd>
+          </dl>
+          <div id="delivery-notice" class="notice" hidden></div>
+        </div>
+      </section>
+
+      <section id="plans" class="section" aria-labelledby="plans-title">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">食べやすさに合わせて選べます</p>
+            <h2 id="plans-title">お弁当の種類</h2>
+          </div>
+          <p>価格は1食あたりの税込表示です</p>
+        </div>
+        <div id="plan-list" class="card-grid" aria-live="polite">
+          <p class="loading">お弁当の種類を読み込んでいます</p>
+        </div>
+      </section>
+
+      <section id="menus" class="section" aria-labelledby="menus-title">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">公開中の予定</p>
+            <h2 id="menus-title">これからの献立</h2>
+          </div>
+          <p id="menu-range"></p>
+        </div>
+        <div class="notice">
+          <strong>アレルギーをお持ちの方へ：</strong>
+          表示内容だけで判断せず、必ず事業所へ個別にご相談ください。
+          調理・製造環境により、表示以外の食材が混入する場合があります。
+        </div>
+        <div id="menu-list" class="menu-grid" aria-live="polite">
+          <p class="loading">献立を読み込んでいます</p>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="site-footer__inner">
+        <p id="footer-facility">DPRO 高齢者配食サービス</p>
+        <p>緊急のご連絡は、LINEの変更依頼ではなく事業所へお電話ください。</p>
+        <p id="version" class="version"></p>
+      </div>
+    </footer>
+  </body>
+</html>
