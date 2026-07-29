@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="DPRO 高齢者配食サービスの配達スタッフ用スマートフォン画面です。">
+    <meta name="theme-color" content="#245d4c">
+    <title>配達スタッフ | DPRO 高齢者配食サービス</title>
+    <link rel="stylesheet" href="admin.css?v=HAISHOKU-6">
+    <script src="admin-config.js?v=HAISHOKU-6" defer></script>
+    <script src="staff.js?v=HAISHOKU-6" defer></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">本文へ移動</a>
+    <header class="site-header">
+      <div class="site-header__inner">
+        <a class="brand" href="index.html">DPRO 配食・配達スタッフ</a>
+        <nav class="header-nav" aria-label="業務メニュー">
+          <a href="owner-ipad.html?demo=1">厨房・配達準備</a>
+          <a href="owner.html">管理画面</a>
+          <button id="logout-button" type="button" hidden>ログアウト</button>
+        </nav>
+      </div>
+    </header>
+
+    <main id="main" class="main" tabindex="-1">
+      <section aria-labelledby="page-title">
+        <p class="eyebrow">配達スタッフ スマートフォン</p>
+        <h1 id="page-title">本日の配達先</h1>
+        <p class="lead">
+          担当する配達便と訪問順を確認し、配達結果をその場で記録します。
+        </p>
+      </section>
+
+      <div id="page-message" class="message message--info" hidden></div>
+
+      <section id="login-panel" class="section panel" aria-labelledby="login-title">
+        <p class="eyebrow">スタッフ認証</p>
+        <h2 id="login-title">配達画面を開く</h2>
+        <form id="staff-login-form" novalidate>
+          <div class="form-grid">
+            <div class="field">
+              <label for="staff-code">スタッフコード<span class="required">必須</span></label>
+              <input id="staff-code" autocomplete="username" maxlength="64" required>
+            </div>
+            <div class="field">
+              <label for="access-code">暗証番号<span class="required">必須</span></label>
+              <input id="access-code" type="password" inputmode="numeric" autocomplete="current-password" minlength="4" maxlength="128" required>
+            </div>
+          </div>
+          <p class="field-hint">
+            デモ配達：DEMO-DELIVERY-001／暗証番号：1234
+          </p>
+          <div class="button-row">
+            <button id="login-button" class="button" type="submit">配達画面を開く</button>
+            <button id="clear-button" class="button button--secondary" type="button">入力を消す</button>
+          </div>
+        </form>
+      </section>
+
+      <section id="staff-app" class="section staff-shell" hidden aria-label="配達スタッフ機能">
+        <div class="staff-profile">
+          <div>
+            <p id="staff-name" class="staff-profile__name">—</p>
+            <p id="staff-role" class="staff-profile__role">—</p>
+          </div>
+          <p>配達結果は送信後すぐに管理画面へ反映されます。</p>
+        </div>
+
+        <section class="panel" aria-labelledby="filter-title">
+          <p class="eyebrow">表示条件</p>
+          <h2 id="filter-title">担当便を確認</h2>
+          <div class="filter-grid">
+            <div class="field">
+              <label for="service-date">配食日</label>
+              <input id="service-date" type="date">
+            </div>
+            <div class="field">
+              <label for="meal-period">昼食・夕食</label>
+              <select id="meal-period">
+                <option value="">すべて</option>
+                <option value="lunch">昼食</option>
+                <option value="dinner">夕食</option>
+              </select>
+            </div>
+            <button id="reload-button" class="button" type="button">最新情報を読込</button>
+          </div>
+        </section>
+
+        <section aria-labelledby="run-title">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">担当便のみ表示</p>
+              <h2 id="run-title">配達便と訪問順</h2>
+            </div>
+            <p id="run-caption"></p>
+          </div>
+          <div class="notice">
+            不在・受取辞退・配達できずの場合は、連絡メモへ状況を入力してから結果を送信してください。
+          </div>
+          <div id="run-list" class="run-grid section" aria-live="polite"></div>
+        </section>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="site-footer__inner">
+        <p>配達スタッフ用デモコードは DEMO-DELIVERY-001 です。</p>
+        <p id="version" class="version"></p>
+      </div>
+    </footer>
+  </body>
+</html>

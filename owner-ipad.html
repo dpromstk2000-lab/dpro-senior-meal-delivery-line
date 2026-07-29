@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="DPRO 高齢者配食サービスの厨房・配達準備iPad画面です。">
+    <meta name="theme-color" content="#245d4c">
+    <title>厨房・配達準備 | DPRO 高齢者配食サービス</title>
+    <link rel="stylesheet" href="admin.css?v=HAISHOKU-6">
+    <script src="admin-config.js?v=HAISHOKU-6" defer></script>
+    <script src="owner-ipad.js?v=HAISHOKU-6" defer></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">本文へ移動</a>
+    <header class="site-header">
+      <div class="site-header__inner">
+        <a class="brand" href="index.html">DPRO 配食・厨房／配達準備</a>
+        <nav class="header-nav" aria-label="業務メニュー">
+          <a href="owner.html">管理画面</a>
+          <a href="reception.html">電話受付</a>
+          <a href="staff.html?demo=1">配達スタッフ</a>
+          <button id="logout-button" type="button" hidden>ログアウト</button>
+        </nav>
+      </div>
+    </header>
+
+    <main id="main" class="main" tabindex="-1">
+      <section aria-labelledby="page-title">
+        <p class="eyebrow">厨房・配達準備 iPad</p>
+        <h1 id="page-title">本日の食数と配達便</h1>
+        <p class="lead">
+          昼食・夕食ごとの食数を確認し、調理完了・温度確認・積込完了を記録します。
+        </p>
+      </section>
+
+      <div id="page-message" class="message message--info" hidden></div>
+
+      <section id="login-panel" class="section panel" aria-labelledby="login-title">
+        <p class="eyebrow">スタッフ認証</p>
+        <h2 id="login-title">厨房・配達準備画面を開く</h2>
+        <form id="staff-login-form" novalidate>
+          <div class="form-grid">
+            <div class="field">
+              <label for="staff-code">スタッフコード<span class="required">必須</span></label>
+              <input id="staff-code" autocomplete="username" maxlength="64" required>
+            </div>
+            <div class="field">
+              <label for="access-code">暗証番号<span class="required">必須</span></label>
+              <input id="access-code" type="password" inputmode="numeric" autocomplete="current-password" minlength="4" maxlength="128" required>
+            </div>
+          </div>
+          <p class="field-hint">
+            デモ厨房：DEMO-KITCHEN-001／暗証番号：1234
+          </p>
+          <div class="button-row">
+            <button id="login-button" class="button" type="submit">業務画面を開く</button>
+            <button id="clear-button" class="button button--secondary" type="button">入力を消す</button>
+          </div>
+        </form>
+      </section>
+
+      <section id="staff-app" class="section staff-shell" hidden aria-label="厨房・配達準備機能">
+        <div class="staff-profile">
+          <div>
+            <p id="staff-name" class="staff-profile__name">—</p>
+            <p id="staff-role" class="staff-profile__role">—</p>
+          </div>
+          <p>記録内容は事業所の業務履歴へ保存されます。</p>
+        </div>
+
+        <section class="panel" aria-labelledby="filter-title">
+          <p class="eyebrow">表示条件</p>
+          <h2 id="filter-title">確認する配食日</h2>
+          <div class="filter-grid">
+            <div class="field">
+              <label for="service-date">配食日</label>
+              <input id="service-date" type="date">
+            </div>
+            <div class="field">
+              <label for="meal-period">昼食・夕食</label>
+              <select id="meal-period">
+                <option value="">すべて</option>
+                <option value="lunch">昼食</option>
+                <option value="dinner">夕食</option>
+              </select>
+            </div>
+            <button id="reload-button" class="button" type="button">最新情報を読込</button>
+          </div>
+        </section>
+
+        <section aria-labelledby="meal-count-title">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">調理数の確認</p>
+              <h2 id="meal-count-title">食数一覧</h2>
+            </div>
+            <p id="meal-count-caption"></p>
+          </div>
+          <div id="meal-count-list" class="meal-count-grid" aria-live="polite"></div>
+        </section>
+
+        <section aria-labelledby="run-title">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">配達準備</p>
+              <h2 id="run-title">配達便一覧</h2>
+            </div>
+          </div>
+          <div class="notice">
+            調理完了・温度・積込完了は便ごとに記録します。誤操作を防ぐため、記録後は最新情報を再読込します。
+          </div>
+          <div id="run-list" class="run-grid section" aria-live="polite"></div>
+        </section>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="site-footer__inner">
+        <p>厨房スタッフ用デモコードは DEMO-KITCHEN-001 です。</p>
+        <p id="version" class="version"></p>
+      </div>
+    </footer>
+  </body>
+</html>

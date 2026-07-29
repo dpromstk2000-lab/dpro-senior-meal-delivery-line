@@ -4,7 +4,7 @@
   const CONFIG = Object.freeze({
     systemName: "DPRO 高齢者配食・宅配弁当 LINE",
     systemCode: "HAISHOKU",
-    version: "HAISHOKU-5-FRONTEND-20260729",
+    version: "HAISHOKU-6-FRONTEND-20260729",
     environment: "demo",
     facilityCode: "dpro_haishoku_demo",
     workerUrl:
@@ -14,6 +14,8 @@
   });
 
   const ADMIN_TOKEN_KEY = "dpro_haishoku_admin_token";
+  const STAFF_TOKEN_KEY = "dpro_haishoku_staff_token";
+  const STAFF_PROFILE_KEY = "dpro_haishoku_staff_profile";
 
   class ApiError extends Error {
     constructor(message, status = 0, code = "NETWORK_ERROR", requestId = "") {
@@ -106,6 +108,35 @@
 
   function clearToken() {
     sessionStorage.removeItem(ADMIN_TOKEN_KEY);
+  }
+
+  function getStaffToken() {
+    return sessionStorage.getItem(STAFF_TOKEN_KEY) || "";
+  }
+
+  function setStaffToken(token) {
+    if (typeof token === "string" && token.length >= 20) {
+      sessionStorage.setItem(STAFF_TOKEN_KEY, token);
+    }
+  }
+
+  function clearStaffToken() {
+    sessionStorage.removeItem(STAFF_TOKEN_KEY);
+    sessionStorage.removeItem(STAFF_PROFILE_KEY);
+  }
+
+  function getStaffProfile() {
+    try {
+      return JSON.parse(sessionStorage.getItem(STAFF_PROFILE_KEY) || "null");
+    } catch {
+      return null;
+    }
+  }
+
+  function setStaffProfile(profile) {
+    if (profile && typeof profile === "object") {
+      sessionStorage.setItem(STAFF_PROFILE_KEY, JSON.stringify(profile));
+    }
   }
 
   function idempotencyKey(scope = "request") {
@@ -216,6 +247,51 @@
       walnut: "くるみ",
       soy: "大豆",
     },
+    role: {
+      admin: "管理者",
+      manager: "管理者",
+      reception: "受付",
+      kitchen: "厨房",
+      delivery: "配達",
+    },
+    runStatus: {
+      planned: "予定",
+      loading: "積込中",
+      out_for_delivery: "配達中",
+      completed: "完了",
+      cancelled: "中止",
+    },
+    stopStatus: {
+      planned: "未配達",
+      loaded: "積込済み",
+      out_for_delivery: "配達中",
+      handed_to_recipient: "本人へ手渡し",
+      handed_to_authorized_person: "家族・指定者へ手渡し",
+      designated_place: "指定場所へ配達",
+      not_home: "不在",
+      refused: "受取辞退",
+      delivery_failed: "配達できず",
+      cancelled: "中止",
+    },
+    deliveryEvent: {
+      loaded: "積込済み",
+      out_for_delivery: "配達開始",
+      handed_to_recipient: "本人へ手渡し",
+      handed_to_authorized_person: "家族・指定者へ手渡し",
+      designated_place: "指定場所へ配達",
+      not_home: "不在",
+      refused: "受取辞退",
+      delivery_failed: "配達できず",
+      incident: "事故・異常",
+      cancelled: "中止",
+    },
+    batchLogType: {
+      kitchen_complete: "調理完了",
+      loading_complete: "積込完了",
+      dispatch: "出発確認",
+      temperature: "温度確認",
+      return: "帰着確認",
+    },
   });
 
   function label(group, value) {
@@ -244,6 +320,11 @@
     getToken,
     setToken,
     clearToken,
+    getStaffToken,
+    setStaffToken,
+    clearStaffToken,
+    getStaffProfile,
+    setStaffProfile,
     idempotencyKey,
     formatDate,
     formatDateTime,
