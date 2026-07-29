@@ -4,12 +4,12 @@
   const CONFIG = Object.freeze({
     systemName: "DPRO 高齢者配食・宅配弁当 LINE",
     systemCode: "HAISHOKU",
-    version: "HAISHOKU-3-R1-FRONTEND-20260729",
+    version: "HAISHOKU-8-FRONTEND-20260729",
     environment: "demo",
     facilityCode: "dpro_haishoku_demo",
     workerUrl:
       "https://dpro-senior-meal-delivery-line-api.dpromstk2000.workers.dev",
-    liffId: "",
+    liffId: "2010890409-5cFixLPR",
     timezone: "Asia/Tokyo",
     requestTimeoutMs: 15000,
   });
