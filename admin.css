@@ -293,3 +293,194 @@ input:focus, select:focus, textarea:focus {
   .button-row, .action-row { display: grid; grid-template-columns: 1fr; }
   .button-row .button, .action-row .button { width: 100%; }
 }
+
+/* =========================================================
+   HAISHOKU-5: PC管理画面・電話受付画面の視認性改善
+   既存機能・DOM構造を変更せず、文字・余白・操作領域のみ調整
+   ========================================================= */
+
+@media (min-width: 861px) {
+  body {
+    font-size: 17px;
+    line-height: 1.75;
+  }
+
+  .site-header__inner,
+  .main,
+  .site-footer__inner {
+    width: min(1260px, calc(100% - 48px));
+  }
+
+  .site-header__inner {
+    min-height: 78px;
+  }
+
+  .brand {
+    font-size: 1.12rem;
+    letter-spacing: 0.01em;
+  }
+
+  .header-nav {
+    gap: 12px;
+  }
+
+  .header-nav a,
+  .header-nav button {
+    min-height: 48px;
+    padding: 10px 15px;
+    font-size: 1rem;
+  }
+
+  .main {
+    padding: 48px 0 80px;
+  }
+
+  h1 {
+    margin-bottom: 14px;
+    font-size: clamp(2.15rem, 3.1vw, 3.05rem);
+  }
+
+  h2 {
+    font-size: clamp(1.55rem, 2.1vw, 2.05rem);
+  }
+
+  h3 {
+    font-size: 1.22rem;
+  }
+
+  .lead {
+    max-width: 900px;
+    font-size: 1.12rem;
+    line-height: 1.8;
+  }
+
+  .section {
+    margin-top: 34px;
+  }
+
+  .panel {
+    padding: 32px;
+  }
+
+  .card {
+    padding: 26px;
+  }
+
+  .toolbar {
+    padding: 22px 24px;
+  }
+
+  .form-grid {
+    gap: 22px 24px;
+  }
+
+  .field label {
+    margin-bottom: 8px;
+    font-size: 1.02rem;
+  }
+
+  input,
+  select,
+  textarea {
+    min-height: 52px;
+    padding: 12px 14px;
+    font-size: 17px;
+  }
+
+  textarea {
+    min-height: 124px;
+  }
+
+  .field-hint {
+    font-size: 0.98rem;
+  }
+
+  .button {
+    min-height: 50px;
+    padding: 11px 19px;
+    font-size: 1rem;
+  }
+
+  .button--small {
+    min-height: 46px;
+    padding: 9px 15px;
+    font-size: 0.98rem;
+  }
+
+  .message,
+  .notice,
+  .alert-box {
+    padding: 17px 19px;
+    font-size: 1rem;
+  }
+
+  .stats-grid {
+    gap: 17px;
+  }
+
+  .stat {
+    padding: 23px;
+  }
+
+  .stat__label {
+    font-size: 1rem;
+  }
+
+  .stat__value {
+    margin-top: 7px;
+    font-size: 2.25rem;
+  }
+
+  .meta-list {
+    grid-template-columns: minmax(120px, 175px) minmax(0, 1fr);
+    gap: 10px 18px;
+  }
+
+  .meta-list dt,
+  .meta-list dd {
+    font-size: 1rem;
+  }
+
+  .status {
+    min-height: 36px;
+    padding: 6px 12px;
+    font-size: 0.94rem;
+  }
+
+  .empty,
+  .loading {
+    padding: 28px;
+    font-size: 1rem;
+  }
+
+  .recipient-grid {
+    grid-template-columns: minmax(320px, 0.9fr) minmax(0, 1.25fr);
+    gap: 24px;
+  }
+
+  .site-footer__inner {
+    padding: 28px 0;
+    font-size: 0.95rem;
+  }
+}
+
+@media (min-width: 1400px) {
+  .site-header__inner,
+  .main,
+  .site-footer__inner {
+    width: min(1320px, calc(100% - 64px));
+  }
+}
+
+@media (max-width: 640px) {
+  body {
+    font-size: 16px;
+  }
+
+  input,
+  select,
+  textarea,
+  .button {
+    min-height: 50px;
+  }
+}

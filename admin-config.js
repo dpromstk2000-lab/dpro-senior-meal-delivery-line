@@ -4,7 +4,7 @@
   const CONFIG = Object.freeze({
     systemName: "DPRO 高齢者配食・宅配弁当 LINE",
     systemCode: "HAISHOKU",
-    version: "HAISHOKU-4-R2-FRONTEND-20260729",
+    version: "HAISHOKU-5-FRONTEND-20260729",
     environment: "demo",
     facilityCode: "dpro_haishoku_demo",
     workerUrl:
