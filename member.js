@@ -52,6 +52,8 @@ document.addEventListener("DOMContentLoaded", () => {
     home: null,
     historyLoaded: false,
     requestsLoaded: false,
+    mealPlansLoaded: false,
+    mealPlanById: new Map(),
   };
 
   const create = (tag, className, text) => {
@@ -86,8 +88,12 @@ document.addEventListener("DOMContentLoaded", () => {
     );
     const meta = create("dl", "meta-list");
     appendMeta(meta, "注文番号", order.orderNo);
+    const mealPlanName = state.mealPlanById.get(order.mealPlanId);
+    if (mealPlanName) {
+      appendMeta(meta, "お弁当", mealPlanName);
+    }
     appendMeta(meta, "数量", `${order.quantity}食`);
-    if (order.unitPriceYen !== null) {
+    if (order.unitPriceYen !== null && order.unitPriceYen !== undefined) {
       appendMeta(meta, "1食価格", formatYen(order.unitPriceYen));
     }
     if (order.deliveryMethod) {
@@ -136,6 +142,10 @@ document.addEventListener("DOMContentLoaded", () => {
         )
       );
       const meta = create("dl", "meta-list");
+      const mealPlanName = state.mealPlanById.get(schedule.meal_plan_id);
+      if (mealPlanName) {
+        appendMeta(meta, "お弁当", mealPlanName);
+      }
       appendMeta(meta, "数量", `${schedule.quantity}食`);
       appendMeta(
         meta,
@@ -218,9 +228,29 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
+  async function loadMealPlans() {
+    if (state.mealPlansLoaded) return;
+    try {
+      const data = await api("/v1/public/meal-plans", {
+        query: { facilityCode: CONFIG.facilityCode },
+      });
+      state.mealPlanById = new Map(
+        (data.mealPlans || []).map((plan) => [plan.id, plan.plan_name])
+      );
+    } catch {
+      // 配達予定は食種名を取得できない場合も表示を継続する。
+      state.mealPlanById = new Map();
+    } finally {
+      state.mealPlansLoaded = true;
+    }
+  }
+
   async function loadHome() {
     try {
-      const data = await api("/v1/member/home", { token: state.token });
+      const [data] = await Promise.all([
+        api("/v1/member/home", { token: state.token }),
+        loadMealPlans(),
+      ]);
       renderHome(data);
       hideMessage(elements.message);
     } catch (error) {
