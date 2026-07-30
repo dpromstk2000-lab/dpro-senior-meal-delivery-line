@@ -179,6 +179,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
     if (!stopIsComplete(stop.stop_status) && run.run_status === "out_for_delivery") {
       const actions = create("div", "stop-actions");
+      const feedback = create("p", "stop-feedback inline-note", "");
+      feedback.hidden = true;
+      feedback.setAttribute("aria-live", "polite");
       [
         ["handed_to_recipient", "本人へ手渡し", "button"],
         ["handed_to_authorized_person", "家族・指定者へ", "button"],
@@ -189,10 +192,12 @@ document.addEventListener("DOMContentLoaded", () => {
       ].forEach(([eventType, text, className]) => {
         const button = create("button", className, text);
         button.type = "button";
-        button.addEventListener("click", () => submitStopEvent(run, stop, eventType, note.value.trim(), button));
+        button.addEventListener("click", () =>
+          submitStopEvent(run, stop, eventType, note.value.trim(), button, actions, feedback)
+        );
         actions.append(button);
       });
-      article.append(actions);
+      article.append(actions, feedback);
     } else if (!stopIsComplete(stop.stop_status)) {
       article.append(create("p", "notice", "配達便を「配達中」にしてから配達結果を記録してください。"));
     }
@@ -295,8 +300,8 @@ document.addEventListener("DOMContentLoaded", () => {
         idempotencyKey: idempotencyKey("run-status"),
         body: { status, expectedVersion: run.version },
       });
-      showMessage(elements.message, `配達便を「${label("runStatus", status)}」へ更新しました。`, "success");
       await loadToday();
+      showMessage(elements.message, `配達便を「${label("runStatus", status)}」へ更新しました。`, "success");
     } catch (error) {
       invalidateSession(error);
       showMessage(elements.message, error.message, "error");
@@ -306,14 +311,21 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
-  async function submitStopEvent(run, stop, eventType, note, button) {
+  async function submitStopEvent(run, stop, eventType, note, button, actions, feedback) {
     if (["not_home", "refused", "delivery_failed"].includes(eventType) && !note) {
       showMessage(elements.message, "不在・受取辞退・配達できずの場合は、連絡メモを入力してください。", "warning");
+      feedback.hidden = false;
+      feedback.className = "message message--warning stop-feedback";
+      feedback.textContent = "連絡メモを入力してから結果を送信してください。";
       return;
     }
     const original = button.textContent;
-    button.disabled = true;
+    const buttons = [...actions.querySelectorAll("button")];
+    buttons.forEach((actionButton) => { actionButton.disabled = true; });
     button.textContent = "送信中…";
+    feedback.hidden = false;
+    feedback.className = "message message--info stop-feedback";
+    feedback.textContent = `「${label("deliveryEvent", eventType)}」を送信しています。`;
     try {
       await api(`/v1/staff/stops/${stop.id}/events`, {
         method: "POST",
@@ -321,13 +333,19 @@ document.addEventListener("DOMContentLoaded", () => {
         idempotencyKey: idempotencyKey("delivery-event"),
         body: { eventType, note: note || null, occurredAt: new Date().toISOString() },
       });
-      showMessage(elements.message, `「${label("deliveryEvent", eventType)}」を記録しました。`, "success");
+      feedback.className = "message message--success stop-feedback";
+      feedback.textContent = `「${label("deliveryEvent", eventType)}」を記録しました。`;
       await loadToday();
+      showMessage(elements.message, `「${label("deliveryEvent", eventType)}」を記録しました。`, "success");
+      elements.message.scrollIntoView({ behavior: "smooth", block: "center" });
     } catch (error) {
       invalidateSession(error);
+      feedback.className = "message message--error stop-feedback";
+      feedback.textContent = error.message;
       showMessage(elements.message, error.message, "error");
+      feedback.scrollIntoView({ behavior: "smooth", block: "center" });
     } finally {
-      button.disabled = false;
+      buttons.forEach((actionButton) => { actionButton.disabled = false; });
       button.textContent = original;
     }
   }
