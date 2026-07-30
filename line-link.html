@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta
+      name="description"
+      content="DPRO 高齢者配食サービスのLINE利用者・家族連携コード発行画面です。"
+    >
+    <meta name="theme-color" content="#245d4c">
+    <title>LINE連携管理 | DPRO 高齢者配食サービス</title>
+    <link rel="stylesheet" href="admin.css?v=HAISHOKU-9">
+    <style>
+      .invite-code-card {
+        margin-top: 22px;
+        padding: clamp(22px, 5vw, 38px);
+        border: 2px solid var(--brand);
+        border-radius: 18px;
+        background: linear-gradient(145deg, #f8fffc, var(--brand-soft));
+        text-align: center;
+      }
+      .invite-code-card strong {
+        display: block;
+        margin: 10px 0;
+        color: var(--brand-dark);
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: clamp(2.2rem, 8vw, 4.6rem);
+        line-height: 1.1;
+        letter-spacing: .08em;
+      }
+      .invite-code-card p { margin: 7px 0; }
+      .recipient-result-button {
+        width: 100%;
+        padding: 17px;
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        background: #fff;
+        color: var(--ink);
+        text-align: left;
+        cursor: pointer;
+      }
+      .recipient-result-button:hover,
+      .recipient-result-button:focus {
+        border-color: var(--brand);
+        outline: 3px solid rgba(36, 93, 76, .12);
+      }
+      .recipient-result-button strong,
+      .recipient-result-button span { display: block; }
+      .recipient-result-button span { color: var(--muted); }
+    </style>
+    <script src="admin-config.js?v=HAISHOKU-9" defer></script>
+    <script src="line-link.js?v=HAISHOKU-9" defer></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">本文へ移動</a>
+    <header class="site-header">
+      <div class="site-header__inner">
+        <a class="brand" href="index.html">DPRO 配食・LINE連携管理</a>
+        <nav class="header-nav" aria-label="管理メニュー">
+          <a href="owner.html?demo=1">管理画面</a>
+          <a href="reception.html?demo=1">電話・店頭受付</a>
+          <a href="owner-ipad.html?demo=1">厨房・配達準備</a>
+          <a href="staff.html?demo=1">配達スタッフ</a>
+          <a href="system-check.html?demo=1">システム検査</a>
+          <button id="logout-button" type="button" hidden>ログアウト</button>
+        </nav>
+      </div>
+    </header>
+
+    <main id="main" class="main" tabindex="-1">
+      <section aria-labelledby="page-title">
+        <p class="eyebrow">利用者・家族の初回登録</p>
+        <h1 id="page-title">LINE連携コードを発行</h1>
+        <p class="lead">
+          利用者を検索し、本人またはご家族へ一度だけ使える8桁の連携コードを発行します。
+          LINEユーザーIDを画面へ表示・入力する必要はありません。
+        </p>
+      </section>
+
+      <div id="page-message" class="message message--info" hidden></div>
+
+      <section id="login-panel" class="section panel" aria-labelledby="login-title">
+        <p class="eyebrow">管理者認証</p>
+        <h2 id="login-title">LINE連携管理を開く</h2>
+        <form id="admin-login-form" novalidate>
+          <div class="form-grid">
+            <div class="field">
+              <label for="facility-code">
+                事業所コード<span class="required">必須</span>
+              </label>
+              <input
+                id="facility-code"
+                name="facilityCode"
+                autocomplete="organization"
+                maxlength="64"
+                required
+              >
+            </div>
+            <div class="field">
+              <label for="management-code">
+                管理コード<span class="required">必須</span>
+              </label>
+              <input
+                id="management-code"
+                name="managementCode"
+                type="password"
+                inputmode="numeric"
+                autocomplete="off"
+                minlength="4"
+                maxlength="128"
+                required
+              >
+            </div>
+          </div>
+          <p class="field-hint">
+            デモ管理コードは「1234」です。認証情報はsessionStorageだけに保存されます。
+          </p>
+          <div class="button-row">
+            <button id="login-button" class="button" type="submit">
+              管理画面を開く
+            </button>
+            <button
+              id="clear-code-button"
+              class="button button--secondary"
+              type="button"
+            >
+              入力を消す
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <section id="line-link-app" class="section" hidden aria-label="LINE連携機能">
+        <section class="panel" aria-labelledby="search-title">
+          <p class="eyebrow">STEP 1</p>
+          <h2 id="search-title">利用者を検索</h2>
+          <form id="recipient-search-form" novalidate>
+            <div class="field">
+              <label for="recipient-search">
+                氏名・電話番号・利用者番号<span class="required">必須</span>
+              </label>
+              <input
+                id="recipient-search"
+                type="search"
+                minlength="1"
+                maxlength="100"
+                placeholder="例：山田 太郎、092-000-4201、DEMO-RCP-001"
+                required
+              >
+            </div>
+            <div class="button-row">
+              <button id="search-button" class="button" type="submit">
+                利用者を検索
+              </button>
+            </div>
+          </form>
+        </section>
+
+        <section class="section" aria-labelledby="results-title">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">検索結果</p>
+              <h2 id="results-title">利用者一覧</h2>
+            </div>
+          </div>
+          <div id="recipient-results" class="stack" aria-live="polite">
+            <p class="empty">利用者を検索してください。</p>
+          </div>
+        </section>
+
+        <section id="invite-panel" class="section panel" hidden aria-labelledby="invite-title">
+          <p class="eyebrow">STEP 2</p>
+          <h2 id="invite-title">連携する方を確認</h2>
+          <p id="selected-recipient" class="selected-recipient"></p>
+          <form id="invite-form" novalidate>
+            <div class="form-grid">
+              <div class="field">
+                <label for="link-role">
+                  連携区分<span class="required">必須</span>
+                </label>
+                <select id="link-role" required>
+                  <option value="family">ご家族</option>
+                  <option value="self">ご本人</option>
+                </select>
+              </div>
+              <div id="contact-field" class="field">
+                <label for="contact-id">
+                  ご家族・連絡先<span class="required">必須</span>
+                </label>
+                <select id="contact-id" required></select>
+              </div>
+            </div>
+            <div class="notice">
+              発行したコードは15分で失効し、一度使用すると再利用できません。
+              同じ方へ再発行すると、前の未使用コードは失効します。
+            </div>
+            <div class="button-row">
+              <button id="issue-button" class="button" type="submit">
+                8桁の連携コードを発行
+              </button>
+            </div>
+          </form>
+
+          <div id="invite-result" class="invite-code-card" hidden>
+            <p class="eyebrow">LINEで入力するコード</p>
+            <strong id="invite-code">0000 0000</strong>
+            <p id="invite-expiry"></p>
+            <p id="invite-target"></p>
+            <div class="button-row" style="justify-content:center">
+              <button id="copy-code-button" class="button" type="button">
+                コードをコピー
+              </button>
+            </div>
+          </div>
+        </section>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="site-footer__inner">
+        <p>LINEユーザーIDやチャネル秘密情報は画面へ表示しません。</p>
+        <p id="version" class="version"></p>
+      </div>
+    </footer>
+  </body>
+</html>

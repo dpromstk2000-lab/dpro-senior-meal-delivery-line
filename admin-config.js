@@ -4,7 +4,7 @@
   const CONFIG = Object.freeze({
     systemName: "DPRO 高齢者配食・宅配弁当 LINE",
     systemCode: "HAISHOKU",
-    version: "HAISHOKU-7-FRONTEND-20260729",
+    version: "HAISHOKU-9-FRONTEND-20260729",
     environment: "demo",
     facilityCode: "dpro_haishoku_demo",
     workerUrl:
@@ -334,4 +334,22 @@
     showMessage,
     hideMessage,
   });
+
+  function addLineLinkNavigation() {
+    const nav = document.querySelector(".header-nav");
+    if (!nav || nav.querySelector('a[href^="line-link.html"]')) return;
+    const link = document.createElement("a");
+    link.href = "line-link.html?demo=1";
+    link.textContent = "LINE連携";
+    const logout = nav.querySelector("#logout-button");
+    nav.insertBefore(link, logout || null);
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", addLineLinkNavigation, {
+      once: true,
+    });
+  } else {
+    addLineLinkNavigation();
+  }
 })();
