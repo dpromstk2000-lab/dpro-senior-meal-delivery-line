@@ -1,7 +1,7 @@
 "use strict";
 
 (() => {
-  const VERSION = "HAISHOKU-9-R3-FRONTEND-20260730";
+  const VERSION = "HAISHOKU-9-R4-FRONTEND-20260730";
   const FINAL_ORDER_STATUSES = new Set(["delivered", "absent", "cancelled"]);
   const MEMBER_ORDERS_PATH = "/v1/member/orders";
 

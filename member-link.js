@@ -1,7 +1,7 @@
 "use strict";
 
 (() => {
-  const VERSION = "HAISHOKU-9-R3-FRONTEND-20260730";
+  const VERSION = "HAISHOKU-9-R4-FRONTEND-20260730";
 
   const DELIVERY_METHOD_LABELS = Object.freeze({
     hand_to_recipient: "ご本人へ手渡し",
@@ -25,10 +25,10 @@
   };
 
   function installMemberMobileStyles() {
-    if (document.querySelector("style[data-haishoku-member-r3]")) return;
+    if (document.querySelector("style[data-haishoku-member-r4]")) return;
 
     const style = document.createElement("style");
-    style.dataset.haishokuMemberR3 = "true";
+    style.dataset.haishokuMemberR4 = "true";
     style.textContent = `
       #member-app .meta-list dd {
         overflow-wrap: break-word;
@@ -43,6 +43,43 @@
       }
 
       @media (max-width: 600px) {
+        #request-list .order-card__top {
+          display: grid;
+          grid-template-columns: minmax(0, 1fr) auto;
+          align-items: start;
+          gap: 10px;
+        }
+
+        #request-list .order-card__top h3 {
+          min-width: 0;
+          font-size: 1.12rem;
+          line-height: 1.45;
+          overflow-wrap: normal;
+          word-break: keep-all;
+        }
+
+        #request-list .order-card__top .status {
+          justify-self: end;
+        }
+
+        #request-list .meta-term--request-wide,
+        #request-list .meta-value--request-wide {
+          grid-column: 1 / -1;
+        }
+
+        #request-list .meta-term--request-wide {
+          margin-top: 3px;
+          margin-bottom: -5px;
+        }
+
+        #request-list .meta-value--request-wide {
+          padding-left: 0;
+          font-size: 1rem;
+          line-height: 1.6;
+          overflow-wrap: normal;
+          word-break: keep-all;
+        }
+
         #member-app .card,
         #member-app .panel {
           padding: 16px;
@@ -177,6 +214,14 @@
         if (label === "注文番号" || label === "依頼番号") {
           term.classList.add("meta-term--block");
           value.classList.add("meta-value--block", "meta-value--code");
+        }
+
+        if (
+          list.closest("#request-list") &&
+          (label === "対象" || label === "送信日時")
+        ) {
+          term.classList.add("meta-term--request-wide");
+          value.classList.add("meta-value--request-wide");
         }
       });
     });
