@@ -1,7 +1,7 @@
 "use strict";
 
 (() => {
-  const VERSION = "HAISHOKU-9-R1-FRONTEND-20260730";
+  const VERSION = "HAISHOKU-9-R2-FRONTEND-20260730";
 
   const DELIVERY_METHOD_LABELS = Object.freeze({
     hand_to_recipient: "ご本人へ手渡し",
@@ -25,10 +25,10 @@
   };
 
   function installMemberMobileStyles() {
-    if (document.querySelector("style[data-haishoku-member-r1]")) return;
+    if (document.querySelector("style[data-haishoku-member-r2]")) return;
 
     const style = document.createElement("style");
-    style.dataset.haishokuMemberR1 = "true";
+    style.dataset.haishokuMemberR2 = "true";
     style.textContent = `
       #member-app .meta-list dd {
         overflow-wrap: break-word;
@@ -86,12 +86,28 @@
         }
 
         #member-app .meta-term--block,
-        #member-app .meta-value--block {
+        #member-app .meta-value--block,
+        #member-app .meta-term--wide,
+        #member-app .meta-value--wide {
           grid-column: 1 / -1;
         }
 
-        #member-app .meta-term--block {
+        #member-app .meta-term--block,
+        #member-app .meta-term--wide {
           margin-top: 3px;
+        }
+
+        #member-app .meta-term--wide {
+          margin-bottom: -5px;
+        }
+
+        #member-app .meta-value--wide {
+          padding-left: 0;
+          white-space: nowrap;
+          overflow-wrap: normal;
+          word-break: keep-all;
+          font-size: 1rem;
+          line-height: 1.55;
         }
 
         #member-app .meta-value--block {
@@ -147,6 +163,15 @@
 
         if (label === "開始日" || label === "終了日") {
           value.textContent = shortJapaneseDate(rawValue);
+        }
+
+        if (
+          label === "受け渡し" ||
+          label === "開始日" ||
+          label === "終了日"
+        ) {
+          term.classList.add("meta-term--wide");
+          value.classList.add("meta-value--wide");
         }
 
         if (label === "注文番号" || label === "依頼番号") {
