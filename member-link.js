@@ -1,7 +1,7 @@
 "use strict";
 
 (() => {
-  const VERSION = "HAISHOKU-9-R6-FRONTEND-20260730";
+  const VERSION = "HAISHOKU-12-FRONTEND-20260730";
 
   const DELIVERY_METHOD_LABELS = Object.freeze({
     hand_to_recipient: "ご本人へ手渡し",
@@ -25,10 +25,10 @@
   };
 
   function installMemberMobileStyles() {
-    if (document.querySelector("style[data-haishoku-member-r6]")) return;
+    if (document.querySelector("style[data-haishoku-member-12]")) return;
 
     const style = document.createElement("style");
-    style.dataset.haishokuMemberR6 = "true";
+    style.dataset.haishokuMember12 = "true";
     style.textContent = `
       #member-app .meta-list dd {
         overflow-wrap: break-word;

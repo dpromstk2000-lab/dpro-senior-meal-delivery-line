@@ -295,7 +295,7 @@ input:focus, select:focus, textarea:focus {
 }
 
 /* =========================================================
-   HAISHOKU-5: PC管理画面・電話受付画面の視認性改善
+   PC管理画面・電話受付画面の視認性改善
    既存機能・DOM構造を変更せず、文字・余白・操作領域のみ調整
    ========================================================= */
 
@@ -486,7 +486,7 @@ input:focus, select:focus, textarea:focus {
 }
 
 /* =========================================================
-   HAISHOKU-6: 厨房iPad・配達スタッフスマホ画面
+   厨房iPad・配達スタッフスマホ画面
    ========================================================= */
 .staff-shell {
   display: grid;
@@ -680,7 +680,7 @@ input:focus, select:focus, textarea:focus {
 }
 
 
-/* HAISHOKU-7 system-check */
+/* システム検査画面 */
 .check-actions {
   display: flex;
   flex-wrap: wrap;
