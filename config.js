@@ -4,7 +4,7 @@
   const CONFIG = Object.freeze({
     systemName: "DPRO 高齢者配食・宅配弁当 LINE",
     systemCode: "HAISHOKU",
-    version: "HAISHOKU-12-FRONTEND-20260730",
+    version: "HAISHOKU-12-R1-FRONTEND-20260730",
     environment: "demo",
     facilityCode: "dpro_haishoku_demo",
     workerUrl:
@@ -14,7 +14,12 @@
     requestTimeoutMs: 15000,
   });
 
-  const TOKEN_KEY = "dpro_haishoku_member_token";
+  const PREVIEW_TOKEN_SUFFIX =
+    new URLSearchParams(window.location.search).get("preview") === "1"
+      ? `_${window.location.pathname.split("/").pop() || "member"}`
+      : "";
+  const TOKEN_KEY =
+    `dpro_haishoku_member_token${PREVIEW_TOKEN_SUFFIX}`;
 
   class ApiError extends Error {
     constructor(message, status = 0, code = "NETWORK_ERROR", requestId = "") {
