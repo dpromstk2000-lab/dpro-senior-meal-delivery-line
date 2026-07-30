@@ -4,7 +4,7 @@
   const CONFIG = Object.freeze({
     systemName: "DPRO 高齢者配食・宅配弁当 LINE",
     systemCode: "HAISHOKU",
-    version: "HAISHOKU-9-FRONTEND-20260729",
+    version: "HAISHOKU-9-R1-FRONTEND-20260730",
     environment: "demo",
     facilityCode: "dpro_haishoku_demo",
     workerUrl:
@@ -46,19 +46,15 @@
       idempotencyKey,
       timeoutMs = CONFIG.requestTimeoutMs,
     } = options;
+
     const headers = new Headers({ Accept: "application/json" });
-    if (body !== undefined) {
-      headers.set("Content-Type", "application/json");
-    }
-    if (token) {
-      headers.set("Authorization", `Bearer ${token}`);
-    }
-    if (idempotencyKey) {
-      headers.set("Idempotency-Key", idempotencyKey);
-    }
+    if (body !== undefined) headers.set("Content-Type", "application/json");
+    if (token) headers.set("Authorization", `Bearer ${token}`);
+    if (idempotencyKey) headers.set("Idempotency-Key", idempotencyKey);
 
     const controller = new AbortController();
     const timeout = window.setTimeout(() => controller.abort(), timeoutMs);
+
     try {
       const response = await fetch(buildUrl(path, query), {
         method,
@@ -68,6 +64,7 @@
         cache: "no-store",
       });
       const data = await response.json().catch(() => null);
+
       if (!response.ok || data?.ok !== true) {
         throw new ApiError(
           data?.error?.message ||
@@ -79,9 +76,7 @@
       }
       return data;
     } catch (error) {
-      if (error instanceof ApiError) {
-        throw error;
-      }
+      if (error instanceof ApiError) throw error;
       if (error?.name === "AbortError") {
         throw new ApiError(
           "通信がタイムアウトしました。電波状況を確認して、もう一度お試しください。",
@@ -126,11 +121,11 @@
   function formatDate(value, options = {}) {
     if (!value) return "—";
     const date =
-      /^\d{4}-\d{2}-\d{2}$/.test(value) &&
-      !value.includes("T")
+      /^\d{4}-\d{2}-\d{2}$/.test(value) && !value.includes("T")
         ? new Date(`${value}T00:00:00+09:00`)
         : new Date(value);
     if (Number.isNaN(date.getTime())) return "—";
+
     return new Intl.DateTimeFormat("ja-JP", {
       timeZone: CONFIG.timezone,
       year: "numeric",
@@ -144,6 +139,7 @@
     if (!value) return "—";
     const date = new Date(value);
     if (Number.isNaN(date.getTime())) return "—";
+
     return new Intl.DateTimeFormat("ja-JP", {
       timeZone: CONFIG.timezone,
       year: "numeric",
@@ -192,9 +188,16 @@
       cancel_contract: "定期利用を終了したい",
     },
     deliveryMethod: {
+      hand_to_recipient: "ご本人へ手渡し",
+      hand_to_family: "ご家族へ手渡し",
+      recipient_handover: "ご本人へ手渡し",
+      family_handover: "ご家族へ手渡し",
       handover: "手渡し",
-      designated_place: "指定場所",
-      reception: "受付渡し",
+      designated_place: "指定場所へお届け",
+      leave_at_door: "玄関前へお届け",
+      front_door: "玄関前へお届け",
+      reception: "受付へお渡し",
+      pickup: "事業所で受け取り",
     },
     texture: {
       regular: "普通食",
@@ -276,9 +279,10 @@
   function loadMemberLinkModule() {
     const path = window.location.pathname;
     if (!/(?:^|\/)member\.html$/.test(path)) return;
-    if (document.querySelector('script[data-haishoku-member-link]')) return;
+    if (document.querySelector("script[data-haishoku-member-link]")) return;
+
     const script = document.createElement("script");
-    script.src = "member-link.js?v=HAISHOKU-9";
+    script.src = "member-link.js?v=HAISHOKU-9-R1";
     script.dataset.haishokuMemberLink = "true";
     script.async = false;
     document.head.append(script);

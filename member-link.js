@@ -1,6 +1,21 @@
 "use strict";
 
 (() => {
+  const VERSION = "HAISHOKU-9-R1-FRONTEND-20260730";
+
+  const DELIVERY_METHOD_LABELS = Object.freeze({
+    hand_to_recipient: "ご本人へ手渡し",
+    hand_to_family: "ご家族へ手渡し",
+    recipient_handover: "ご本人へ手渡し",
+    family_handover: "ご家族へ手渡し",
+    handover: "手渡し",
+    designated_place: "指定場所へお届け",
+    leave_at_door: "玄関前へお届け",
+    front_door: "玄関前へお届け",
+    reception: "受付へお渡し",
+    pickup: "事業所で受け取り",
+  });
+
   const ready = (callback) => {
     if (document.readyState === "loading") {
       document.addEventListener("DOMContentLoaded", callback, { once: true });
@@ -9,14 +24,170 @@
     }
   };
 
+  function installMemberMobileStyles() {
+    if (document.querySelector("style[data-haishoku-member-r1]")) return;
+
+    const style = document.createElement("style");
+    style.dataset.haishokuMemberR1 = "true";
+    style.textContent = `
+      #member-app .meta-list dd {
+        overflow-wrap: break-word;
+        word-break: normal;
+      }
+
+      #member-app .meta-value--code {
+        font-family:
+          ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono",
+          monospace;
+        letter-spacing: 0.01em;
+      }
+
+      @media (max-width: 600px) {
+        #member-app .card,
+        #member-app .panel {
+          padding: 16px;
+        }
+
+        #member-app .order-card__top {
+          display: grid;
+          grid-template-columns: minmax(0, 1fr) auto;
+          align-items: start;
+          gap: 8px;
+        }
+
+        #member-app .order-card__date {
+          font-size: 1.04rem;
+          line-height: 1.55;
+          overflow-wrap: normal;
+          word-break: keep-all;
+        }
+
+        #member-app .status {
+          min-height: 28px;
+          padding: 2px 9px;
+          font-size: 0.84rem;
+        }
+
+        #member-app .meta-list {
+          grid-template-columns: 6.4em minmax(0, 1fr);
+          gap: 8px 10px;
+          margin-top: 14px;
+        }
+
+        #member-app .meta-list dt {
+          white-space: nowrap;
+          font-size: 0.94rem;
+          line-height: 1.55;
+        }
+
+        #member-app .meta-list dd {
+          font-size: 1rem;
+          line-height: 1.55;
+        }
+
+        #member-app .meta-term--block,
+        #member-app .meta-value--block {
+          grid-column: 1 / -1;
+        }
+
+        #member-app .meta-term--block {
+          margin-top: 3px;
+        }
+
+        #member-app .meta-value--block {
+          margin-top: -5px;
+          padding: 8px 10px;
+          background: #f8fbf9;
+          border: 1px solid #e1e9e4;
+          border-radius: 9px;
+          font-size: 0.88rem;
+          line-height: 1.45;
+          word-break: break-all;
+        }
+      }
+
+      @media (max-width: 390px) {
+        #member-app .meta-list {
+          grid-template-columns: 5.8em minmax(0, 1fr);
+          gap: 7px 8px;
+        }
+
+        #member-app .order-card__date {
+          font-size: 1rem;
+        }
+      }
+    `;
+    document.head.append(style);
+  }
+
+  function shortJapaneseDate(text) {
+    const normalized = String(text || "").trim();
+    const matched = normalized.match(
+      /^(\d{4})年(\d{1,2})月(\d{1,2})日\(([日月火水木金土])\)$/
+    );
+    if (!matched) return normalized;
+    return `${matched[1]}/${matched[2]}/${matched[3]}（${matched[4]}）`;
+  }
+
+  function normalizeMemberDisplay(memberApp) {
+    if (!memberApp) return;
+
+    memberApp.querySelectorAll(".meta-list").forEach((list) => {
+      list.querySelectorAll("dt").forEach((term) => {
+        const value = term.nextElementSibling;
+        if (!(value instanceof HTMLElement) || value.tagName !== "DD") return;
+
+        const label = term.textContent.trim();
+        const rawValue = value.textContent.trim();
+
+        if (label === "受け渡し") {
+          const translated = DELIVERY_METHOD_LABELS[rawValue];
+          if (translated) value.textContent = translated;
+        }
+
+        if (label === "開始日" || label === "終了日") {
+          value.textContent = shortJapaneseDate(rawValue);
+        }
+
+        if (label === "注文番号" || label === "依頼番号") {
+          term.classList.add("meta-term--block");
+          value.classList.add("meta-value--block", "meta-value--code");
+        }
+      });
+    });
+
+    const version = document.querySelector("#version");
+    if (version) version.textContent = VERSION;
+  }
+
   ready(() => {
     const D = window.DPRO;
     if (!D || !D.CONFIG?.liffId || !window.liff) return;
+
+    installMemberMobileStyles();
 
     const pageMessage = document.querySelector("#page-message");
     const loginPanel = document.querySelector("#login-panel");
     const memberApp = document.querySelector("#member-app");
     if (!pageMessage || !loginPanel || !memberApp) return;
+
+    let normalizeQueued = false;
+    const queueNormalize = () => {
+      if (normalizeQueued) return;
+      normalizeQueued = true;
+      window.requestAnimationFrame(() => {
+        normalizeQueued = false;
+        normalizeMemberDisplay(memberApp);
+      });
+    };
+
+    const displayObserver = new MutationObserver(queueNormalize);
+    displayObserver.observe(memberApp, {
+      childList: true,
+      subtree: true,
+      characterData: true,
+    });
+    queueNormalize();
 
     const panel = document.createElement("section");
     panel.id = "line-link-panel";
@@ -95,12 +266,14 @@
 
       submitButton.disabled = true;
       submitButton.textContent = "連携しています…";
+
       try {
         await window.liff.init({ liffId: D.CONFIG.liffId });
         if (!window.liff.isLoggedIn()) {
           window.liff.login({ redirectUri: window.location.href });
           return;
         }
+
         const idToken = window.liff.getIDToken();
         if (!idToken) {
           throw new Error(
@@ -116,6 +289,7 @@
             inviteCode,
           },
         });
+
         D.setToken(data.token);
         D.showMessage(
           pageMessage,
@@ -143,21 +317,24 @@
       event.preventDefault();
       submitLink();
     });
+
     codeInput.addEventListener("input", () => {
       codeInput.value = codeInput.value.replace(/\D/g, "").slice(0, 8);
     });
+
     clearButton.addEventListener("click", () => {
       codeInput.value = "";
       codeInput.focus();
     });
 
-    const observer = new MutationObserver(showLinkPanel);
-    observer.observe(pageMessage, {
+    const linkObserver = new MutationObserver(showLinkPanel);
+    linkObserver.observe(pageMessage, {
       childList: true,
       subtree: true,
       attributes: true,
       attributeFilter: ["hidden", "class"],
     });
+
     showLinkPanel();
   });
 })();
