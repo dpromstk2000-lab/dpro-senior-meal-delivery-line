@@ -1,7 +1,7 @@
 "use strict";
 
 (() => {
-  const VERSION = "HAISHOKU-9-R4-FRONTEND-20260730";
+  const VERSION = "HAISHOKU-9-R5-FRONTEND-20260730";
 
   const DELIVERY_METHOD_LABELS = Object.freeze({
     hand_to_recipient: "ご本人へ手渡し",
@@ -25,10 +25,10 @@
   };
 
   function installMemberMobileStyles() {
-    if (document.querySelector("style[data-haishoku-member-r4]")) return;
+    if (document.querySelector("style[data-haishoku-member-r5]")) return;
 
     const style = document.createElement("style");
-    style.dataset.haishokuMemberR4 = "true";
+    style.dataset.haishokuMemberR5 = "true";
     style.textContent = `
       #member-app .meta-list dd {
         overflow-wrap: break-word;
@@ -45,9 +45,9 @@
       @media (max-width: 600px) {
         #request-list .order-card__top {
           display: grid;
-          grid-template-columns: minmax(0, 1fr) auto;
+          grid-template-columns: 1fr;
           align-items: start;
-          gap: 10px;
+          gap: 8px;
         }
 
         #request-list .order-card__top h3 {
@@ -59,7 +59,7 @@
         }
 
         #request-list .order-card__top .status {
-          justify-self: end;
+          justify-self: start;
         }
 
         #request-list .meta-term--request-wide,
@@ -76,6 +76,7 @@
           padding-left: 0;
           font-size: 1rem;
           line-height: 1.6;
+          white-space: nowrap;
           overflow-wrap: normal;
           word-break: keep-all;
         }
@@ -182,6 +183,16 @@
     return `${matched[1]}/${matched[2]}/${matched[3]}（${matched[4]}）`;
   }
 
+  function shortRequestTarget(text) {
+    const normalized = String(text || "").trim();
+    const matched = normalized.match(
+      /^(\d{4})年(\d{1,2})月(\d{1,2})日\(([日月火水木金土])\)(?:・(.+))?$/
+    );
+    if (!matched) return normalized;
+    const date = `${matched[1]}/${matched[2]}/${matched[3]}（${matched[4]}）`;
+    return matched[5] ? `${date}・${matched[5]}` : date;
+  }
+
   function normalizeMemberDisplay(memberApp) {
     if (!memberApp) return;
 
@@ -214,6 +225,10 @@
         if (label === "注文番号" || label === "依頼番号") {
           term.classList.add("meta-term--block");
           value.classList.add("meta-value--block", "meta-value--code");
+        }
+
+        if (list.closest("#request-list") && label === "対象") {
+          value.textContent = shortRequestTarget(rawValue);
         }
 
         if (
