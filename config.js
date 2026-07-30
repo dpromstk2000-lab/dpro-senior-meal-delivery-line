@@ -4,7 +4,7 @@
   const CONFIG = Object.freeze({
     systemName: "DPRO 高齢者配食・宅配弁当 LINE",
     systemCode: "HAISHOKU",
-    version: "HAISHOKU-9-R5-FRONTEND-20260730",
+    version: "HAISHOKU-9-R6-FRONTEND-20260730",
     environment: "demo",
     facilityCode: "dpro_haishoku_demo",
     workerUrl:
@@ -282,7 +282,7 @@
     if (document.querySelector("script[data-haishoku-member-link]")) return;
 
     const script = document.createElement("script");
-    script.src = "member-link.js?v=HAISHOKU-9-R5";
+    script.src = "member-link.js?v=HAISHOKU-9-R6";
     script.dataset.haishokuMemberLink = "true";
     script.async = false;
     document.head.append(script);

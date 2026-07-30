@@ -1,7 +1,7 @@
 "use strict";
 
 (() => {
-  const VERSION = "HAISHOKU-9-R5-FRONTEND-20260730";
+  const VERSION = "HAISHOKU-9-R6-FRONTEND-20260730";
 
   const DELIVERY_METHOD_LABELS = Object.freeze({
     hand_to_recipient: "ご本人へ手渡し",
@@ -25,10 +25,10 @@
   };
 
   function installMemberMobileStyles() {
-    if (document.querySelector("style[data-haishoku-member-r5]")) return;
+    if (document.querySelector("style[data-haishoku-member-r6]")) return;
 
     const style = document.createElement("style");
-    style.dataset.haishokuMemberR5 = "true";
+    style.dataset.haishokuMemberR6 = "true";
     style.textContent = `
       #member-app .meta-list dd {
         overflow-wrap: break-word;
@@ -43,25 +43,6 @@
       }
 
       @media (max-width: 600px) {
-        #request-list .order-card__top {
-          display: grid;
-          grid-template-columns: 1fr;
-          align-items: start;
-          gap: 8px;
-        }
-
-        #request-list .order-card__top h3 {
-          min-width: 0;
-          font-size: 1.12rem;
-          line-height: 1.45;
-          overflow-wrap: normal;
-          word-break: keep-all;
-        }
-
-        #request-list .order-card__top .status {
-          justify-self: start;
-        }
-
         #request-list .meta-term--request-wide,
         #request-list .meta-value--request-wide {
           grid-column: 1 / -1;
@@ -98,6 +79,34 @@
           line-height: 1.55;
           overflow-wrap: normal;
           word-break: keep-all;
+        }
+
+        #member-app #request-list .order-card__top {
+          display: grid;
+          grid-template-columns: minmax(0, 1fr);
+          align-items: start;
+          gap: 8px;
+        }
+
+        #member-app #request-list .order-card__top h3 {
+          display: block;
+          width: 100%;
+          min-width: 0;
+          margin: 0;
+          font-size: 1.12rem;
+          line-height: 1.45;
+          overflow: visible;
+          overflow-wrap: normal;
+          word-break: keep-all;
+        }
+
+        #member-app #request-list .order-card__top .status {
+          display: inline-flex;
+          width: fit-content;
+          max-width: 100%;
+          justify-self: start;
+          grid-column: 1;
+          grid-row: auto;
         }
 
         #member-app .status {
