@@ -13,7 +13,7 @@
     <script src="https://static.line-scdn.net/liff/edge/2/sdk.js" defer></script>
     <script src="config.js?v=HAISHOKU-12-R1" defer></script>
     <script src="member-history.js?v=HAISHOKU-12-R1" defer></script>
-    <script src="member.js?v=HAISHOKU-12-R2" defer></script>
+    <script src="member.js?v=HAISHOKU-12-R3" defer></script>
     <script src="preview-mode.js?v=HAISHOKU-12-R1" defer></script>
   </head>
   <body>
@@ -52,19 +52,26 @@
           デモ確認コードを入力すると、架空のご利用者データで操作を確認できます。
           入力内容は端末へ保存しません。
         </p>
-        <form id="demo-login-form" novalidate>
+        <form id="demo-login-form" autocomplete="off" novalidate>
           <div class="field">
             <label for="demo-access-code">
               デモ確認コード<span class="required">必須</span>
             </label>
             <input
               id="demo-access-code"
-              name="demoAccessCode"
-              type="password"
+              name="demoCheckCode"
+              type="text"
               inputmode="numeric"
-              autocomplete="off"
+              autocomplete="one-time-code"
+              enterkeyhint="done"
+              autocapitalize="off"
+              spellcheck="false"
+              pattern="[0-9]*"
               minlength="4"
-              maxlength="128"
+              maxlength="32"
+              data-1p-ignore="true"
+              data-lpignore="true"
+              data-form-type="other"
               required
             >
             <p class="field-hint">デモ環境の確認コードは「1234」です。</p>

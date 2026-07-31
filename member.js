@@ -305,10 +305,20 @@ document.addEventListener("DOMContentLoaded", () => {
     if (e.form.reportValidity()) login(e.code.value);
   });
 
-  e.clear.addEventListener("click", () => {
+  function clearDemoCode() {
     e.code.value = "";
-    e.code.focus();
-  });
+    e.code.defaultValue = "";
+    e.code.removeAttribute("value");
+    e.code.dispatchEvent(new Event("input", { bubbles: true }));
+    e.code.dispatchEvent(new Event("change", { bubbles: true }));
+
+    requestAnimationFrame(() => {
+      e.code.value = "";
+      e.code.focus();
+    });
+  }
+
+  e.clear.addEventListener("click", clearDemoCode);
 
   e.logout.addEventListener("click", () => {
     const token = state.token;
