@@ -39,7 +39,7 @@ document.addEventListener("DOMContentLoaded", () => {
   };
 
   const state = {
-    token: D.getMemberToken(),
+    token: D.getToken(),
     plans: new Map(),
     history: false,
     requests: false
@@ -289,7 +289,7 @@ document.addEventListener("DOMContentLoaded", () => {
         }
       });
       state.token = data.token;
-      D.setMemberToken(data.token);
+      D.setToken(data.token);
       e.code.value = "";
       await loadHome();
       D.showMessage(e.msg, "本人確認が完了しました。", "success");
@@ -322,7 +322,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   e.logout.addEventListener("click", () => {
     const token = state.token;
-    D.clearMemberToken();
+    D.clearToken();
     state.token = "";
     e.app.hidden = true;
     e.login.hidden = false;
@@ -388,7 +388,7 @@ document.addEventListener("DOMContentLoaded", () => {
         await loadHome();
         return;
       } catch {
-        D.clearMemberToken();
+        D.clearToken();
         state.token = "";
       }
     }
