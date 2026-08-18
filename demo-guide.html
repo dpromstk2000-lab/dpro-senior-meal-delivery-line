@@ -1,0 +1,248 @@
+<!doctype html>
+<!-- DPRO LIVE DEMO COMMON TEMPLATE V1.0 LOCK / CONFIGURABLE TEMPLATE -->
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<title id="pageTitle">DPRO 公開操作デモ・画面一覧</title>
+<style>
+:root{
+  --bg:#f3f6f1;--card:#fff;--ink:#24382f;--muted:#66776e;--line:#d5dfd8;
+  --brand:#356a55;--deep:#245d4c;--brand2:#7a9f66;--soft:#f0f6ef;
+  --shadow:0 16px 46px rgba(44,37,32,.10)
+}
+*{box-sizing:border-box}
+html{background:var(--bg);scroll-behavior:smooth}
+body{margin:0;min-height:100vh;color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans JP","Yu Gothic UI",Meiryo,sans-serif;line-height:1.65;background:linear-gradient(180deg,#fff 0%,var(--bg) 100%)}
+a{color:inherit}.page{width:min(1140px,calc(100% - 24px));margin:0 auto;padding:20px 0 48px}
+.hero{position:relative;overflow:hidden;padding:34px;border-radius:28px;color:#fff;background:linear-gradient(135deg,var(--deep),var(--brand) 63%,var(--brand2));box-shadow:0 23px 58px rgba(35,30,27,.20)}
+.hero:after{content:"";position:absolute;right:-95px;bottom:-150px;width:290px;height:290px;border-radius:50%;background:rgba(255,255,255,.07)}
+.kicker{position:relative;z-index:1;font-size:11px;font-weight:1000;letter-spacing:.14em;opacity:.9}
+.hero h1{position:relative;z-index:1;margin:10px 0 0;font-size:clamp(28px,5vw,49px);line-height:1.24}
+.hero p{position:relative;z-index:1;max-width:830px;margin:13px 0 0;font-size:14px;opacity:.93}
+.hero-actions{position:relative;z-index:1;display:flex;gap:9px;flex-wrap:wrap;margin-top:20px}
+.button{min-height:45px;display:inline-flex;align-items:center;justify-content:center;padding:9px 15px;border-radius:999px;text-decoration:none;font-size:12px;font-weight:950}
+.button-light{color:var(--deep);background:#fff}.button-ghost{color:#fff;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.09)}
+.notice{margin-top:15px;padding:15px 17px;border:1px solid #e5cda3;border-radius:15px;background:#fff5e5;color:#725013;font-size:12px;font-weight:760}
+.demo-info{margin-top:16px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.demo-info>div{padding:14px;border:1px solid var(--line);border-radius:15px;background:rgba(255,255,255,.96);box-shadow:var(--shadow)}
+.demo-info small{display:block;color:var(--brand);font-size:9px;font-weight:1000;letter-spacing:.08em}.demo-info strong{display:block;margin-top:4px;font-size:14px}
+.section-head{margin:32px 0 15px}.section-head small{color:var(--brand);font-size:10px;font-weight:1000;letter-spacing:.12em}.section-head h2{margin:5px 0 0;font-size:clamp(23px,4vw,34px)}.section-head p{max-width:840px;margin:7px 0 0;color:var(--muted);font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+.card{min-width:0;padding:20px;border:1px solid var(--line);border-radius:20px;background:rgba(255,255,255,.98);box-shadow:var(--shadow)}
+.card-number{color:var(--brand);font-size:10px;font-weight:1000;letter-spacing:.1em}.card h3{margin:7px 0 0;font-size:21px;line-height:1.4}.card p{margin:8px 0 0;color:var(--muted);font-size:12px}
+.pills{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}.pills span{padding:5px 8px;border-radius:999px;background:var(--soft);color:var(--deep);font-size:9px;font-weight:900}
+.card-note{margin-top:13px;padding:11px;border-radius:12px;background:var(--soft);color:#675a54;font-size:11px}.card-note b{color:var(--deep)}
+.card-actions{display:grid;grid-template-columns:1fr auto;gap:8px;margin-top:15px}
+.open,.official{min-height:44px;display:flex;align-items:center;justify-content:center;padding:9px 13px;border-radius:12px;text-decoration:none;font-size:10px;font-weight:950}
+.open{color:#fff;background:linear-gradient(135deg,var(--deep),var(--brand2))}.official{color:var(--deep);border:1px solid var(--line);background:var(--soft)}
+.flow{margin-top:14px;padding:19px;border:1px solid var(--line);border-radius:19px;background:#fff;box-shadow:var(--shadow)}
+.flow-grid{display:grid;grid-template-columns:repeat(var(--flow-cols,5),minmax(0,1fr));gap:8px}
+.flow-step{padding:12px;border-radius:12px;background:var(--soft)}.flow-step b{display:block;color:var(--brand);font-size:10px}.flow-step strong{display:block;margin-top:4px;font-size:11px}.flow-step.same{border:1px dashed #cdbfb6}
+.footer{margin-top:26px;color:#82736c;font-size:10px;text-align:center}
+@media(max-width:900px){.flow-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){.hero{padding:25px 20px}.demo-info,.grid,.flow-grid{grid-template-columns:1fr}}
+@media(max-width:420px){.page{width:min(100% - 16px,1140px)}.card-actions{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main class="page">
+<section class="hero">
+  <div class="kicker">PUBLIC OPERATION DEMO / V1.0</div>
+  <h1 id="heroTitle"></h1>
+  <p id="heroCopy"></p>
+  <div class="hero-actions">
+    <a class="button button-light" id="officialLink">公式の機能・料金説明を見る</a>
+    <a class="button button-ghost" id="primaryDemoLink">まず体験する</a>
+  </div>
+</section>
+
+<div class="notice" id="notice"></div>
+
+<section class="demo-info" id="quickInfo" aria-label="デモ利用情報"></section>
+
+<div class="section-head">
+  <small>CHOOSE A SCREEN</small>
+  <h2>確認する画面を選択</h2>
+  <p id="screenIntro"></p>
+</div>
+
+<section class="grid" id="screenGrid"></section>
+
+<div class="section-head">
+  <small>RECOMMENDED JOURNEY</small>
+  <h2>おすすめの確認順</h2>
+  <p id="journeyIntro"></p>
+</div>
+<section class="flow"><div class="flow-grid" id="flowGrid"></div></section>
+
+<div class="footer" id="footer"></div>
+</main>
+
+<script>
+/*
+  DPRO LIVE DEMO COMMON TEMPLATE V1.0
+  ------------------------------------------------------------
+  変更してよいのは CONFIG の値とCSS変数のブランド色のみ。
+  DOM骨格・セクション順・公開注意・CHOOSE A SCREEN・
+  RECOMMENDED JOURNEYはCOMMON TEMPLATE V1.0 LOCK対象。
+*/
+const CONFIG = {
+  "systemName": "DPRO 高齢者配食 LINE",
+  "pageTitle": "DPRO 高齢者配食 LINE｜公開操作デモ・画面一覧",
+  "heroCopy": "ご利用者・ご家族の配達予定確認・変更依頼から、事業所受付、厨房準備、配達スタッフ、結果・変更管理までを一つの流れで確認できます。",
+  "officialUrl": "https://dpromstk2000-lab.github.io/dpro-line-systems-site/systems/senior-meal-delivery.html",
+  "primaryDemoUrl": "https://dpromstk2000-lab.github.io/dpro-senior-meal-delivery-line/member.html?demo=1",
+  "notice": "公開デモでは実在する氏名・電話番号・住所・健康情報・アレルギー情報を入力せず、必ず架空の内容を使用してください。緊急の変更はデモ画面ではなく実運用の事業所連絡が優先です。",
+  "screenIntro": "DEMO 01のご利用者・ご家族ページから始め、変更内容が事業所・厨房・配達・管理へ渡る運用を順番に確認します。",
+  "journeyIntro": "「家族からの連絡が厨房・配達へ正しく伝わらない」課題に対して、確認・変更から現場実行までのつながりを確認できます。",
+  "adminCode": "1234",
+  "quickInfo": [
+    {
+      "label": "FAMILY FLOW",
+      "text": "家族確認・変更 → 事業所 → 厨房 → 配達 → 結果"
+    },
+    {
+      "label": "DEMO INFO",
+      "text": "管理系画面のデモ管理コード：1234"
+    },
+    {
+      "label": "SCREEN STRUCTURE",
+      "text": "5つの実画面で家族から現場まで確認"
+    }
+  ],
+  "screens": [
+    {
+      "step": "DEMO 01 / PRIMARY EXPERIENCE",
+      "title": "ご利用者・ご家族｜配達予定・変更依頼",
+      "description": "今後の配達、定期利用、配達履歴を確認し、家族側から変更依頼を送るためのマイページです。",
+      "tags": [
+        "利用者確認",
+        "配達予定",
+        "変更依頼"
+      ],
+      "note": "<b>最初にここ。</b> 現行公開デモで確認できる家族側の入口です。変更依頼は即時確定ではありません。",
+      "url": "https://dpromstk2000-lab.github.io/dpro-senior-meal-delivery-line/member.html?demo=1",
+      "cta": "家族ページを開く",
+      "officialUrl": "https://dpromstk2000-lab.github.io/dpro-line-systems-site/systems/senior-meal-delivery.html"
+    },
+    {
+      "step": "DEMO 02 / RECEPTION",
+      "title": "事業所｜電話・店頭受付",
+      "description": "既存利用者を検索し、食事・配達上の注意を確認しながら電話・店頭の注文を同じ受付へ登録します。",
+      "tags": [
+        "既存利用者検索",
+        "電話受付",
+        "注文登録"
+      ],
+      "note": "<b>管理コード 1234。</b> 氏名・電話番号・利用者番号で既存利用者を確認してから受付します。",
+      "url": "https://dpromstk2000-lab.github.io/dpro-senior-meal-delivery-line/reception.html?demo=1",
+      "cta": "事業所受付を開く",
+      "officialUrl": "https://dpromstk2000-lab.github.io/dpro-line-systems-site/systems/senior-meal-delivery.html"
+    },
+    {
+      "step": "DEMO 03 / KITCHEN",
+      "title": "厨房・配達準備｜食数と配達便",
+      "description": "昼食・夕食の食数、調理完了、温度、積込完了、配達便を確認し、厨房から配達へ引き継ぎます。",
+      "tags": [
+        "食数",
+        "調理完了",
+        "積込・配達便"
+      ],
+      "note": "<b>管理コード 1234。</b> 当日の食数と配達準備を同じ画面で確認します。",
+      "url": "https://dpromstk2000-lab.github.io/dpro-senior-meal-delivery-line/owner-ipad.html?demo=1",
+      "cta": "厨房・配達準備を開く",
+      "officialUrl": "https://dpromstk2000-lab.github.io/dpro-line-systems-site/systems/senior-meal-delivery.html"
+    },
+    {
+      "step": "DEMO 04 / DELIVERY STAFF",
+      "title": "配達スタッフ｜本日の配達先",
+      "description": "担当する配達便と訪問順を確認し、現地で配達結果や不在・受取不可などの連絡メモを記録します。",
+      "tags": [
+        "配達便",
+        "訪問順",
+        "配達結果"
+      ],
+      "note": "<b>デモ用配達スタッフ認証を使用。</b> 実在する訪問先情報は入力しないでください。",
+      "url": "https://dpromstk2000-lab.github.io/dpro-senior-meal-delivery-line/staff.html?demo=1",
+      "cta": "配達スタッフを開く",
+      "officialUrl": "https://dpromstk2000-lab.github.io/dpro-line-systems-site/systems/senior-meal-delivery.html"
+    },
+    {
+      "step": "DEMO 05 / OWNER",
+      "title": "管理者｜配食状況・変更依頼",
+      "description": "日別の食数、利用者ごとの注文、配食上の注意、未処理の変更依頼を確認し、結果と変更を事業所側で管理します。",
+      "tags": [
+        "日別食数",
+        "未処理変更",
+        "配食状況"
+      ],
+      "note": "<b>管理コード 1234。</b> 家族側の変更依頼が事業所管理へ戻る流れを確認します。",
+      "url": "https://dpromstk2000-lab.github.io/dpro-senior-meal-delivery-line/owner.html?demo=1",
+      "cta": "管理画面を開く",
+      "officialUrl": "https://dpromstk2000-lab.github.io/dpro-line-systems-site/systems/senior-meal-delivery.html"
+    }
+  ],
+  "journey": [
+    {
+      "step": "01",
+      "text": "家族が予定確認・変更依頼"
+    },
+    {
+      "step": "02",
+      "text": "事業所が受付・注文確認"
+    },
+    {
+      "step": "03",
+      "text": "厨房が食数・積込準備"
+    },
+    {
+      "step": "04",
+      "text": "配達スタッフが訪問・結果記録"
+    },
+    {
+      "step": "05",
+      "text": "管理者が変更・結果を確認"
+    }
+  ]
+};
+
+document.documentElement.style.setProperty("--flow-cols", String(Math.min(CONFIG.journey.length, 7)));
+document.title = CONFIG.pageTitle;
+document.getElementById("heroTitle").innerHTML = `${CONFIG.systemName}<br>公開操作デモ・画面一覧`;
+document.getElementById("heroCopy").textContent = CONFIG.heroCopy;
+document.getElementById("officialLink").href = CONFIG.officialUrl;
+document.getElementById("primaryDemoLink").href = CONFIG.primaryDemoUrl;
+document.getElementById("notice").textContent = CONFIG.notice;
+document.getElementById("screenIntro").textContent = CONFIG.screenIntro;
+document.getElementById("journeyIntro").textContent = CONFIG.journeyIntro;
+document.getElementById("footer").textContent = `${CONFIG.systemName}｜PUBLIC OPERATION DEMO V1.0`;
+
+document.getElementById("quickInfo").innerHTML = CONFIG.quickInfo.map(x =>
+  `<div><small>${x.label}</small><strong>${x.text}</strong></div>`
+).join("");
+
+document.getElementById("screenGrid").innerHTML = CONFIG.screens.map(x => `
+  <article class="card">
+    <div class="card-number">${x.step}</div>
+    <h3>${x.title}</h3>
+    <p>${x.description}</p>
+    <div class="pills">${x.tags.map(t => `<span>${t}</span>`).join("")}</div>
+    <div class="card-note">${x.note}</div>
+    <div class="card-actions">
+      <a class="open" href="${x.url}">${x.cta}</a>
+      <a class="official" href="${x.officialUrl}">説明</a>
+    </div>
+  </article>
+`).join("");
+
+document.getElementById("flowGrid").innerHTML = CONFIG.journey.map(x => `
+  <div class="flow-step${x.sameScreen ? " same" : ""}">
+    <b>${x.step}${x.sameScreen ? " / SAME SCREEN" : ""}</b>
+    <strong>${x.text}</strong>
+  </div>
+`).join("");
+</script>
+</body>
+</html>
