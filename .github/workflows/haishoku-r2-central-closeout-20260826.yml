@@ -1,0 +1,64 @@
+name: DPRO HAISHOKU R2 Central Closeout
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/haishoku-r2-central-closeout-20260826.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  closeout:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      APP_BASE: https://dpromstk2000-lab.github.io/dpro-senior-meal-delivery-line
+      WORKER_BASE: https://dpro-senior-meal-delivery-line-api.dpromstk2000.workers.dev
+      PRODUCT_PAGE: https://dpromstk2000-lab.github.io/dpro-line-systems-site/systems/senior-meal-delivery.html
+      SALES_LP: https://dpromstk2000-lab.github.io/dpro-line-systems-site/lp-haishoku.html
+      A4_HTML: https://dpromstk2000-lab.github.io/dpro-line-systems-site/flyer-haishoku.html
+      A4_PDF: https://dpromstk2000-lab.github.io/dpro-line-systems-site/flyer-haishoku.pdf
+      EXPECTED_WORKER: HAISHOKU-R2-WORKER-20260826
+      EXPECTED_DB: HAISHOKU-1-DB-20260728
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install Chromium
+        run: |
+          npm init -y >/dev/null 2>&1
+          npm install playwright
+          npx playwright install --with-deps chromium
+      - name: Run fresh external QA
+        shell: bash
+        run: |
+          mkdir -p _haishoku_r2/screens
+          cat > _haishoku_r2/qa.mjs <<'NODE'
+          import fs from 'node:fs';
+          import { chromium } from 'playwright';
+          const W=process.env.WORKER_BASE, A=process.env.APP_BASE;
+          const result={generatedAt:new Date().toISOString(),sourceSha:process.env.GITHUB_SHA||'',runtime:{},public:{},browser:[],staffE2E:{},all_pass:false};
+          let fail=false;
+          async function http(url,opt={}){const r=await fetch(url,{redirect:'follow',...opt});const b=Buffer.from(await r.arrayBuffer());return{status:r.status,ct:r.headers.get('content-type')||'',bytes:b.length,text:b.toString('utf8',0,Math.min(b.length,30000))}}
+          for(const [k,p] of [['health','/health'],['version','/v1/system/version']]){const r=await http(W+p);result.runtime[k]={status:r.status,body:r.text};if(r.status!==200)fail=true}
+          try{const h=JSON.parse(result.runtime.health.body),v=JSON.parse(result.runtime.version.body);result.runtime.contract={healthOk:h.ok===true&&h.status==='healthy',worker:h.version||v.workerVersion||'',database:h.databaseVersion||v.requiredDatabaseVersion||'',workerMatch:(h.version||v.workerVersion)===process.env.EXPECTED_WORKER,dbMatch:(h.databaseVersion||v.requiredDatabaseVersion)===process.env.EXPECTED_DB};if(!Object.values(result.runtime.contract).every(Boolean))fail=true}catch{fail=true}
+          const pubs={product:process.env.PRODUCT_PAGE,demo:`${A}/owner.html?demo=1`,lp:process.env.SALES_LP,a4Html:process.env.A4_HTML,a4Pdf:process.env.A4_PDF};
+          for(const [k,u] of Object.entries(pubs)){const r=await http(u);const ok=r.status===200&&(k!=='a4Html'||r.bytes>10000)&&(k!=='a4Pdf'||(r.ct.toLowerCase().includes('pdf')&&r.bytes>10000));result.public[k]={status:r.status,contentType:r.ct,bytes:r.bytes,ok};if(!ok)fail=true}
+          const cases=[['READY-018',`${A}/owner.html?demo=1`,1440,1000],['READY-019',`${A}/member.html?demo=1`,390,844],['READY-020',`${A}/staff.html?demo=1`,320,720],['READY-021',`${A}/owner-ipad.html?demo=1`,1024,768]];
+          const browser=await chromium.launch({headless:true});
+          for(const [code,url,width,height] of cases){const page=await browser.newPage({viewport:{width,height}});const ce=[],pe=[],rf=[];page.on('console',m=>{if(m.type()==='error')ce.push(m.text())});page.on('pageerror',e=>pe.push(String(e)));page.on('requestfailed',r=>rf.push(`${r.method()} ${r.url()} ${r.failure()?.errorText||''}`));let status=0;try{const res=await page.goto(url,{waitUntil:'domcontentloaded',timeout:45000});status=res?.status()||0;await page.waitForTimeout(2500)}catch(e){pe.push(String(e))}const m=await page.evaluate(()=>({scrollWidth:document.documentElement.scrollWidth,text:(document.body?.innerText||'').slice(0,100000)}));const technical=/(SQLSTATE|stack trace|SUPABASE_SERVICE_ROLE_KEY|SESSION_SECRET|service_role|TypeError:|ReferenceError:)/i.test(m.text);const secret=/(eyJ[A-Za-z0-9_-]{20,}\.|sk-[A-Za-z0-9_-]{20,})/i.test(m.text);const row={code,url,width,height,status,scrollWidth:m.scrollWidth,overflow:m.scrollWidth>width,consoleErrors:ce,pageErrors:pe,failedRequests:rf,technical,secret};row.pass=status===200&&!row.overflow&&!ce.length&&!pe.length&&!rf.length&&!technical&&!secret;result.browser.push(row);await page.screenshot({path:`_haishoku_r2/screens/${code}-${width}x${height}.png`,fullPage:true});if(!row.pass)fail=true;await page.close()}await browser.close();
+          try{const login=await fetch(`${W}/v1/auth/staff`,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({facilityCode:'dpro_haishoku_demo',staffCode:'DEMO-DELIVERY-001',accessCode:'1234'})});const lb=await login.json().catch(()=>({}));const token=lb.token||'';const auth={authorization:`Bearer ${token}`};const allowed=await fetch(`${W}/v1/staff/today`,{headers:auth});const ownerOnly=await fetch(`${W}/v1/admin/dashboard`,{headers:auth});const logout=await fetch(`${W}/v1/auth/logout`,{method:'POST',headers:{...auth,'content-type':'application/json'},body:'{}'});const reuse=await fetch(`${W}/v1/staff/today`,{headers:auth});const reuseBody=await reuse.json().catch(()=>({}));result.staffE2E={login:login.status,expiresIn:lb.expiresIn??null,allowed:allowed.status,ownerOnlyDenied:ownerOnly.status,logout:logout.status,reuse:reuse.status,reuseCode:reuseBody?.error?.code||reuseBody?.code||null,pass:login.status===200&&Number(lb.expiresIn)<=1800&&allowed.status===200&&ownerOnly.status===403&&logout.status===200&&reuse.status===401};if(!result.staffE2E.pass)fail=true}catch(e){result.staffE2E={pass:false,error:String(e)};fail=true}
+          result.all_pass=!fail;fs.writeFileSync('_haishoku_r2/HAISHOKU_R2_EXTERNAL_QA.json',JSON.stringify(result,null,2));console.log(JSON.stringify(result,null,2));if(fail)process.exitCode=1;
+          NODE
+          node _haishoku_r2/qa.mjs
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: haishoku-r2-central-closeout
+          path: _haishoku_r2
+          if-no-files-found: error
