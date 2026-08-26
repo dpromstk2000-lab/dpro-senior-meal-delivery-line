@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<title>DPRO 配食サービス｜操作ガイド</title>
+<link rel="stylesheet" href="tutorial.css?v=HAISHOKU-TUTORIAL-R4-20260826">
+<script src="tutorial.js?v=HAISHOKU-TUTORIAL-R4-20260826" defer></script>
+</head>
+<body class="dpro-tutorial-shell">
+<header class="tutorial-topbar">
+  <div>
+    <p class="tutorial-kicker">DPRO TUTORIAL STANDARD V1.1</p>
+    <h1>配食サービス 操作ガイド</h1>
+  </div>
+  <nav class="tutorial-topnav" aria-label="ガイドメニュー">
+    <a href="guide-center.html">Guide Center</a>
+    <a href="demo-guide.html">公開デモ一覧</a>
+  </nav>
+</header>
+
+<main class="tutorial-main">
+  <section id="tutorial-landing" class="tutorial-landing" aria-labelledby="landing-title">
+    <div class="landing-copy">
+      <p class="tutorial-kicker">FIRST 10 / READ ONLY</p>
+      <h2 id="landing-title">最初の10ステップで全体像を確認</h2>
+      <p>ご利用者・ご家族から、受付、厨房、配達、管理までを順番に確認します。説明用カードはドラッグして動かせます。</p>
+      <div class="landing-safety">
+        <strong>安全な確認モード</strong>
+        <span>登録・変更・承認・配達結果などの業務操作はTutorialから実行しません。</span>
+      </div>
+      <div class="landing-actions">
+        <button id="tutorial-launcher" class="tutorial-primary" type="button">操作ガイドを開始</button>
+        <a class="tutorial-secondary" href="guide-center.html">目的別ガイドを見る</a>
+      </div>
+      <p id="resume-note" class="resume-note" hidden></p>
+    </div>
+    <aside class="landing-points" aria-label="操作ガイドの特徴">
+      <div><b>10</b><span>First10</span></div>
+      <div><b>READ ONLY</b><span>業務変更なし</span></div>
+      <div><b>390px+</b><span>スマホ対応</span></div>
+    </aside>
+  </section>
+
+  <section id="tutorial-stage" class="tutorial-stage" hidden aria-label="操作ガイド">
+    <div class="stage-toolbar">
+      <div>
+        <span id="stage-role" class="stage-role"></span>
+        <strong id="stage-route"></strong>
+      </div>
+      <button id="stage-exit" class="stage-exit" type="button">ガイドを閉じる</button>
+    </div>
+    <div class="frame-wrap">
+      <iframe id="tutorial-frame" title="操作ガイド対象画面" referrerpolicy="no-referrer" loading="eager"></iframe>
+      <div id="frame-loading" class="frame-loading" role="status">画面を読み込んでいます…</div>
+    </div>
+  </section>
+</main>
+
+<button id="tutorial-resume-fab" class="tutorial-resume-fab" type="button" hidden>操作ガイドを再開</button>
+
+<div id="tutorial-card" class="tutorial-card" role="dialog" aria-modal="false" aria-labelledby="tutorial-step-title" hidden>
+  <div id="tutorial-drag-handle" class="tutorial-drag-handle" tabindex="0" role="button" aria-label="説明カードをドラッグして移動。矢印キーでも移動できます">
+    <span aria-hidden="true">⠿</span>
+    <span>説明カードを移動</span>
+  </div>
+  <div class="tutorial-card-body">
+    <div class="tutorial-progress-row">
+      <span id="tutorial-step-id"></span>
+      <span id="tutorial-step-count"></span>
+    </div>
+    <h2 id="tutorial-step-title"></h2>
+    <p id="tutorial-step-copy"></p>
+    <p id="tutorial-fallback-note" class="tutorial-fallback-note" hidden></p>
+    <div class="tutorial-controls">
+      <button id="tutorial-back" type="button">戻る</button>
+      <button id="tutorial-next" class="tutorial-primary" type="button">次へ</button>
+    </div>
+    <div class="tutorial-subcontrols">
+      <button id="tutorial-skip" type="button">残りをスキップ</button>
+      <button id="tutorial-close" type="button">閉じる</button>
+    </div>
+  </div>
+</div>
+
+<div id="tutorial-complete" class="tutorial-complete" role="dialog" aria-labelledby="complete-title" hidden>
+  <div>
+    <p class="tutorial-kicker">FIRST 10 COMPLETE</p>
+    <h2 id="complete-title">操作ガイドを完了しました</h2>
+    <p>目的別の説明はGuide Centerからいつでも確認できます。</p>
+    <div class="landing-actions">
+      <button id="tutorial-replay" class="tutorial-primary" type="button">First10をもう一度見る</button>
+      <a class="tutorial-secondary" href="guide-center.html">Guide Centerを開く</a>
+    </div>
+  </div>
+</div>
+</body>
+</html>

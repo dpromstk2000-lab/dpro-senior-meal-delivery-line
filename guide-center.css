@@ -1,0 +1,21 @@
+.guide-main{width:min(1120px,calc(100% - 24px));margin:0 auto;padding:24px 0 56px}
+.guide-hero{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:clamp(22px,4vw,38px);border:1px solid var(--tut-line);border-radius:22px;background:linear-gradient(135deg,#fff,#eaf4ef);box-shadow:0 8px 28px rgba(24,49,41,.06)}
+.guide-hero h2{margin:5px 0 8px;font-size:clamp(1.8rem,4.5vw,2.8rem)}
+.guide-hero p:last-child{max-width:720px;margin:0;color:var(--tut-muted);line-height:1.75}
+.guide-replay{flex:0 0 auto;text-decoration:none}
+.guide-safety{display:grid;gap:3px;margin:16px 0 28px;padding:14px 16px;border:1px solid #dfc887;border-radius:13px;background:var(--tut-warning-bg);color:#654400}
+.guide-heading{margin:22px 0 12px}.guide-heading h2{margin:4px 0;font-size:1.8rem}
+.guide-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.guide-card{min-width:0;padding:20px;border:1px solid var(--tut-line);border-radius:17px;background:#fff;box-shadow:0 6px 20px rgba(24,49,41,.05)}
+.guide-card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.guide-card h3{margin:3px 0 0;font-size:1.25rem}
+.guide-id{color:var(--tut-brand);font-size:.75rem;font-weight:900;letter-spacing:.06em}
+.guide-role{display:inline-flex;padding:4px 8px;border-radius:999px;background:var(--tut-soft);color:var(--tut-brand);font-size:.75rem;font-weight:850}
+.guide-articles{margin:14px 0 0;padding-left:1.25rem;line-height:1.75}
+.guide-articles li+li{margin-top:5px}
+.guide-routes{display:flex;flex-wrap:wrap;gap:7px;margin-top:16px;padding-top:13px;border-top:1px solid var(--tut-line)}
+.guide-routes a,.guide-route-note{display:inline-flex;min-height:40px;align-items:center;padding:7px 10px;border-radius:9px;border:1px solid var(--tut-line);background:#fff;color:var(--tut-brand);font-size:.85rem;font-weight:800;text-decoration:none}
+.guide-route-note{color:var(--tut-muted);background:#f8faf9}
+.guide-error{padding:18px;border:1px solid #e0aaaa;border-radius:12px;background:#fff0f0;color:#862e2e}
+@media(max-width:760px){.guide-hero{align-items:flex-start;flex-direction:column}.guide-replay{width:100%;justify-content:center}.guide-grid{grid-template-columns:1fr}}
+@media(max-width:420px){.guide-main{width:min(100% - 16px,1120px)}.guide-card{padding:16px}}

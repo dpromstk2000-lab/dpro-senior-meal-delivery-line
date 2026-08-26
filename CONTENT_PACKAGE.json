@@ -1,0 +1,771 @@
+{
+  "schema": "dpro.tutorial.content-package.v1",
+  "contentPackageVersion": "HAISHOKU-TUTORIAL-R2-20260826",
+  "status": "R2_DESIGN_COMPLETE_R3_BLOCKED",
+  "standard": {
+    "name": "DPRO TUTORIAL STANDARD V1.1",
+    "state": "ACTIVE_LOCKED",
+    "reference": [
+      "REPAIR",
+      "CAR_SERVICE"
+    ],
+    "canonicalSource": "CONTENT_PACKAGE.json"
+  },
+  "system": {
+    "batch": "BATCH-02",
+    "chatOrder": 2,
+    "systemCode": "HAISHOKU",
+    "systemName": "DPRO 配食サービス LINE",
+    "sourceRepository": "https://github.com/dpromstk2000-lab/dpro-senior-meal-delivery-line",
+    "sourceBranch": "main",
+    "sourceSha": "8de4e00a7cd5a264548af3be0670bcd7c2f09e16",
+    "sourceTreeSha": "5b7a44435cf0762fcab50e7308e94a5876d84e4c",
+    "pagesRoot": "https://dpromstk2000-lab.github.io/dpro-senior-meal-delivery-line/",
+    "workerReference": "https://dpro-senior-meal-delivery-line-api.dpromstk2000.workers.dev",
+    "productPage": "https://dpromstk2000-lab.github.io/dpro-line-systems-site/systems/senior-meal-delivery.html",
+    "timezone": "Asia/Tokyo"
+  },
+  "sourceLock": {
+    "checkedAt": "2026-08-26T11:53:00+09:00",
+    "observedStartSha": "8de4e00a7cd5a264548af3be0670bcd7c2f09e16",
+    "currentMainSha": "8de4e00a7cd5a264548af3be0670bcd7c2f09e16",
+    "match": true,
+    "rollbackPerformed": false,
+    "inventoryFileCount": 30
+  },
+  "routePolicy": {
+    "preferredTutorialContext": "READ_ONLY_PREVIEW",
+    "previewQuery": "demo=1&preview=1",
+    "navigationMode": "user_confirmed_route_change",
+    "neverAutoSubmit": true,
+    "neverAutoClickBusinessActions": true,
+    "excludedRoutes": [
+      "system-check.html"
+    ]
+  },
+  "roleMap": [
+    {
+      "id": "public",
+      "label": "公開閲覧者",
+      "routes": [
+        "index.html",
+        "demo-guide.html"
+      ],
+      "notes": "No authentication."
+    },
+    {
+      "id": "member_self",
+      "label": "ご本人",
+      "routes": [
+        "member.html"
+      ],
+      "notes": "Member-linked view; demo auth available."
+    },
+    {
+      "id": "member_family",
+      "label": "ご家族",
+      "routes": [
+        "member.html"
+      ],
+      "notes": "Member-linked family view; internal staff notes excluded."
+    },
+    {
+      "id": "management_admin",
+      "label": "事業所管理",
+      "routes": [
+        "owner.html",
+        "reception.html",
+        "line-link.html"
+      ],
+      "notes": "Client uses management/admin authentication."
+    },
+    {
+      "id": "kitchen",
+      "label": "厨房",
+      "routes": [
+        "owner-ipad.html"
+      ],
+      "allowedClientRoles": [
+        "admin",
+        "manager",
+        "kitchen"
+      ]
+    },
+    {
+      "id": "delivery",
+      "label": "配達",
+      "routes": [
+        "staff.html"
+      ],
+      "allowedClientRoles": [
+        "admin",
+        "manager",
+        "delivery"
+      ]
+    }
+  ],
+  "safety": {
+    "businessMutation": "FORBIDDEN",
+    "dynamicPersonalDataCapture": "FORBIDDEN",
+    "realCustomerData": "FORBIDDEN",
+    "healthRelatedDataReuse": "FORBIDDEN",
+    "internalNoteReuse": "FORBIDDEN",
+    "diagnosticsExposure": "FORBIDDEN",
+    "secretsCredentialsExposure": "FORBIDDEN",
+    "emergencyCopy": "締切後・緊急時はTutorial/変更依頼ではなく事業所へ電話する実画面境界を維持",
+    "globalNeverPress": [
+      "注文を登録する",
+      "注文をキャンセル",
+      "対応済みにする",
+      "対応不可",
+      "8桁の連携コードを発行",
+      "記録する",
+      "積込開始にする",
+      "配達を開始",
+      "配達便を完了",
+      "本人へ手渡し",
+      "家族・指定者へ",
+      "指定場所へ",
+      "不在",
+      "受取辞退",
+      "配達できず"
+    ]
+  },
+  "first10": [
+    {
+      "id": "F10-01",
+      "order": 1,
+      "title": "全体の体験順を知る",
+      "role": "public",
+      "route": "demo-guide.html",
+      "previewRoute": "demo-guide.html",
+      "selectorCandidates": [
+        "#flowGrid",
+        "#screenGrid",
+        ".hero"
+      ],
+      "copy": "まず全体像です。ご利用者・ご家族からの確認や変更が、事業所受付・厨房・配達・管理へつながる流れを見ます。",
+      "fallback": {
+        "selector": "main",
+        "copy": "デモ案内が見つからない場合は、このシステムを『家族→受付→厨房→配達→管理』の順で確認します。"
+      },
+      "safety": {
+        "mutation": "none",
+        "neverPress": [],
+        "dataRule": "dynamic content is not copied"
+      },
+      "sourceEvidence": [
+        "demo-guide.html"
+      ]
+    },
+    {
+      "id": "F10-02",
+      "order": 2,
+      "title": "家族ページの入口",
+      "role": "member_self_or_family",
+      "route": "member.html",
+      "previewRoute": "member.html?demo=1&preview=1",
+      "selectorCandidates": [
+        "#page-title",
+        "#member-app",
+        "main"
+      ],
+      "copy": "ここがご本人・ご家族の確認画面です。今後の配達、定期利用、履歴、変更依頼を一つの画面で確認できます。",
+      "fallback": {
+        "selector": "main",
+        "copy": "家族ページ本体が未表示の場合は、認証後に4つの確認メニューが表示されることを案内します。"
+      },
+      "safety": {
+        "mutation": "none",
+        "neverPress": [
+          "#logout-button"
+        ],
+        "dataRule": "name/recipient number are never copied into tutorial state"
+      },
+      "sourceEvidence": [
+        "member.html",
+        "member.js"
+      ]
+    },
+    {
+      "id": "F10-03",
+      "order": 3,
+      "title": "今後の配達を確認",
+      "role": "member_self_or_family",
+      "route": "member.html",
+      "previewRoute": "member.html?demo=1&preview=1",
+      "selectorCandidates": [
+        "#tab-upcoming",
+        "#panel-upcoming",
+        "#upcoming-list"
+      ],
+      "copy": "『今後の配達』では、これからのお届け予定と確定状態を確認します。内容を見るだけで注文や変更は発生しません。",
+      "fallback": {
+        "selector": "#member-app",
+        "copy": "今後14日間の配達予定を確認するタブです。予定がない場合は空表示になります。"
+      },
+      "safety": {
+        "mutation": "none",
+        "neverPress": [],
+        "dataRule": "do not echo order number/customer note"
+      },
+      "sourceEvidence": [
+        "member.html",
+        "member.js"
+      ]
+    },
+    {
+      "id": "F10-04",
+      "order": 4,
+      "title": "定期利用を確認",
+      "role": "member_self_or_family",
+      "route": "member.html",
+      "previewRoute": "member.html?demo=1&preview=1",
+      "selectorCandidates": [
+        "#tab-schedules",
+        "#panel-schedules",
+        "#schedule-list"
+      ],
+      "copy": "『定期利用』では、曜日・昼食/夕食・お弁当・数量・受け渡し方法など、現在登録されている定期内容を確認します。",
+      "fallback": {
+        "selector": "#member-app",
+        "copy": "定期利用が登録されていない場合でも、このタブが定期内容の確認場所です。"
+      },
+      "safety": {
+        "mutation": "none",
+        "neverPress": [],
+        "dataRule": "display only; no schedule mutation"
+      },
+      "sourceEvidence": [
+        "member.html",
+        "member.js"
+      ]
+    },
+    {
+      "id": "F10-05",
+      "order": 5,
+      "title": "配達履歴を確認",
+      "role": "member_self_or_family",
+      "route": "member.html",
+      "previewRoute": "member.html?demo=1&preview=1",
+      "selectorCandidates": [
+        "#tab-history",
+        "#panel-history",
+        "#history-list"
+      ],
+      "copy": "『配達履歴』では過去の配達結果を確認します。再読込は表示更新だけですが、Tutorialは自動操作せず場所だけ案内します。",
+      "fallback": {
+        "selector": "#member-app",
+        "copy": "配達履歴タブでは過去の配達結果を確認できます。"
+      },
+      "safety": {
+        "mutation": "none",
+        "neverPress": [
+          "#reload-history-button"
+        ],
+        "dataRule": "do not capture history values"
+      },
+      "sourceEvidence": [
+        "member.html",
+        "member.js",
+        "member-history.js"
+      ]
+    },
+    {
+      "id": "F10-06",
+      "order": 6,
+      "title": "変更依頼の場所と注意",
+      "role": "member_self_or_family",
+      "route": "member.html",
+      "previewRoute": "member.html?demo=1&preview=1",
+      "selectorCandidates": [
+        "#tab-requests",
+        "#panel-requests",
+        "#change-request-form"
+      ],
+      "copy": "変更依頼はここから送れますが、送信しただけで即時確定ではありません。緊急時や締切後は事業所へ電話します。Tutorialでは送信しません。",
+      "fallback": {
+        "selector": "#member-app",
+        "copy": "変更依頼は事業所が確認して回答する仕組みです。Tutorialから依頼送信は行いません。"
+      },
+      "safety": {
+        "mutation": "FORBIDDEN",
+        "neverPress": [
+          "#request-submit-button",
+          "#request-reset-button"
+        ],
+        "dataRule": "never enter real personal/medical/financial data"
+      },
+      "sourceEvidence": [
+        "member.html",
+        "member.js"
+      ]
+    },
+    {
+      "id": "F10-07",
+      "order": 7,
+      "title": "電話・店頭受付の流れ",
+      "role": "management_admin",
+      "route": "reception.html",
+      "previewRoute": "reception.html?demo=1&preview=1",
+      "selectorCandidates": [
+        "#search-title",
+        "#recipient-detail",
+        "#order-title"
+      ],
+      "copy": "事業所では最初に既存利用者を検索し、食事・配達上の注意を確認してから注文受付へ進みます。Tutorialは検索結果や登録を自動操作しません。",
+      "fallback": {
+        "selector": "#reception-app",
+        "copy": "受付の基本は『既存利用者検索→本人情報確認→注文内容確認』です。"
+      },
+      "safety": {
+        "mutation": "FORBIDDEN",
+        "neverPress": [
+          "#search-button",
+          "#order-submit-button"
+        ],
+        "dataRule": "never capture name/phone/address/dietary/internal notes"
+      },
+      "sourceEvidence": [
+        "reception.html",
+        "reception.js"
+      ]
+    },
+    {
+      "id": "F10-08",
+      "order": 8,
+      "title": "厨房の食数と配達準備",
+      "role": "kitchen",
+      "route": "owner-ipad.html",
+      "previewRoute": "owner-ipad.html?demo=1&preview=1",
+      "selectorCandidates": [
+        "#meal-count-title",
+        "#meal-count-list",
+        "#run-title"
+      ],
+      "copy": "厨房では昼食・夕食の食数と配達便を確認します。調理完了・温度・積込などの業務記録は実データを更新するため、Tutorialでは押しません。",
+      "fallback": {
+        "selector": "#staff-app",
+        "copy": "厨房画面では『食数確認』と『配達便確認』を行います。"
+      },
+      "safety": {
+        "mutation": "FORBIDDEN",
+        "neverPress": [
+          "button[type='submit']",
+          ".run-card__actions .button"
+        ],
+        "dataRule": "no batch log submission"
+      },
+      "sourceEvidence": [
+        "owner-ipad.html",
+        "owner-ipad.js"
+      ]
+    },
+    {
+      "id": "F10-09",
+      "order": 9,
+      "title": "配達便と訪問順を確認",
+      "role": "delivery",
+      "route": "staff.html",
+      "previewRoute": "staff.html?demo=1&preview=1",
+      "selectorCandidates": [
+        "#run-title",
+        "#run-list",
+        ".run-card"
+      ],
+      "copy": "配達スタッフは担当便と訪問順を確認します。配達結果・不在・受取辞退などは業務記録になるため、Tutorialでは結果ボタンや連絡メモを操作しません。",
+      "fallback": {
+        "selector": "#staff-app",
+        "copy": "配達画面の中心は『担当便→訪問順→配達結果』ですが、Tutorialは確認までです。"
+      },
+      "safety": {
+        "mutation": "FORBIDDEN",
+        "neverPress": [
+          ".stop-actions button",
+          ".run-card__actions button",
+          "textarea",
+          "a[href^='tel:']"
+        ],
+        "dataRule": "never capture address/phone/internal notes"
+      },
+      "sourceEvidence": [
+        "staff.html",
+        "staff.js"
+      ]
+    },
+    {
+      "id": "F10-10",
+      "order": 10,
+      "title": "管理画面で全体を確認",
+      "role": "management_admin",
+      "route": "owner.html",
+      "previewRoute": "owner.html?demo=1&preview=1",
+      "selectorCandidates": [
+        "#orders-title",
+        "#requests-title",
+        "#owner-app"
+      ],
+      "copy": "最後に管理画面で、日別の注文・食数・未処理の変更依頼をまとめて確認します。キャンセルや承認/対応不可は業務変更なのでTutorialから実行しません。",
+      "fallback": {
+        "selector": "#owner-app",
+        "copy": "管理画面は注文状況と未処理依頼を確認する全体管理の入口です。"
+      },
+      "safety": {
+        "mutation": "FORBIDDEN",
+        "neverPress": [
+          ".button--danger",
+          ".action-row button",
+          "a[href^='reception.html?']"
+        ],
+        "dataRule": "never capture customer identity or internal notes"
+      },
+      "sourceEvidence": [
+        "owner.html",
+        "owner.js"
+      ]
+    }
+  ],
+  "guideCenter": {
+    "categories": [
+      {
+        "id": "GC-01",
+        "title": "はじめに・全体の流れ",
+        "routes": [
+          "demo-guide.html",
+          "index.html"
+        ],
+        "articles": [
+          "公開デモの見方",
+          "家族から現場までの5画面フロー",
+          "緊急時は電話を優先"
+        ]
+      },
+      {
+        "id": "GC-02",
+        "title": "ご利用者・ご家族",
+        "routes": [
+          "member.html"
+        ],
+        "articles": [
+          "今後の配達",
+          "定期利用",
+          "配達履歴",
+          "変更依頼と回答"
+        ]
+      },
+      {
+        "id": "GC-03",
+        "title": "電話・店頭受付",
+        "routes": [
+          "reception.html"
+        ],
+        "articles": [
+          "既存利用者検索",
+          "注意事項の確認",
+          "注文内容の見方",
+          "変更依頼からの受付引継ぎ"
+        ]
+      },
+      {
+        "id": "GC-04",
+        "title": "厨房・配達準備",
+        "routes": [
+          "owner-ipad.html"
+        ],
+        "articles": [
+          "食数一覧",
+          "配達便一覧",
+          "業務記録の意味（操作は手動のみ）"
+        ]
+      },
+      {
+        "id": "GC-05",
+        "title": "配達スタッフ",
+        "routes": [
+          "staff.html"
+        ],
+        "articles": [
+          "担当便と訪問順",
+          "受け渡し方法",
+          "不在等の記録ルール",
+          "地図・電話の扱い"
+        ]
+      },
+      {
+        "id": "GC-06",
+        "title": "事業所管理",
+        "routes": [
+          "owner.html"
+        ],
+        "articles": [
+          "日別集計",
+          "注文一覧",
+          "未処理変更依頼",
+          "承認/キャンセルの注意"
+        ]
+      },
+      {
+        "id": "GC-07",
+        "title": "LINE連携",
+        "routes": [
+          "line-link.html"
+        ],
+        "articles": [
+          "連携対象の確認",
+          "本人/家族の区分",
+          "8桁コードの有効期限",
+          "コード再発行の注意"
+        ]
+      },
+      {
+        "id": "GC-08",
+        "title": "安全・個人情報",
+        "routes": [],
+        "articles": [
+          "実在データをTutorialへ入れない",
+          "食事注意情報の扱い",
+          "内部メモの非公開境界",
+          "system-check/秘密情報を案内しない"
+        ]
+      }
+    ]
+  },
+  "printManualMapping": [
+    {
+      "manualId": "PM-00",
+      "title": "配食サービス 全体操作ガイド",
+      "audience": "all",
+      "sourceSections": [
+        "F10-01",
+        "GC-01",
+        "GC-08"
+      ],
+      "futureFormat": "A4 portrait PDF"
+    },
+    {
+      "manualId": "PM-01",
+      "title": "ご利用者・ご家族ガイド",
+      "audience": "member/family",
+      "sourceSections": [
+        "F10-02",
+        "F10-03",
+        "F10-04",
+        "F10-05",
+        "F10-06",
+        "GC-02"
+      ],
+      "futureFormat": "A4 portrait PDF"
+    },
+    {
+      "manualId": "PM-02",
+      "title": "電話・店頭受付ガイド",
+      "audience": "management/reception",
+      "sourceSections": [
+        "F10-07",
+        "GC-03"
+      ],
+      "futureFormat": "A4 portrait PDF"
+    },
+    {
+      "manualId": "PM-03",
+      "title": "厨房・配達準備ガイド",
+      "audience": "kitchen",
+      "sourceSections": [
+        "F10-08",
+        "GC-04"
+      ],
+      "futureFormat": "A4 portrait PDF"
+    },
+    {
+      "manualId": "PM-04",
+      "title": "配達スタッフガイド",
+      "audience": "delivery",
+      "sourceSections": [
+        "F10-09",
+        "GC-05"
+      ],
+      "futureFormat": "A4 portrait PDF"
+    },
+    {
+      "manualId": "PM-05",
+      "title": "事業所管理ガイド",
+      "audience": "management",
+      "sourceSections": [
+        "F10-10",
+        "GC-06"
+      ],
+      "futureFormat": "A4 portrait PDF"
+    },
+    {
+      "manualId": "PM-06",
+      "title": "LINE連携ガイド",
+      "audience": "management",
+      "sourceSections": [
+        "GC-07",
+        "GC-08"
+      ],
+      "futureFormat": "A4 portrait PDF"
+    }
+  ],
+  "productIntegration": {
+    "provenExisting": {
+      "demoGuide": "https://dpromstk2000-lab.github.io/dpro-senior-meal-delivery-line/demo-guide.html",
+      "productPage": "https://dpromstk2000-lab.github.io/dpro-line-systems-site/systems/senior-meal-delivery.html",
+      "salesLP": "https://dpromstk2000-lab.github.io/dpro-line-systems-site/lp-haishoku.html",
+      "a4Html": "https://dpromstk2000-lab.github.io/dpro-line-systems-site/flyer-haishoku.html",
+      "a4Pdf": "https://dpromstk2000-lab.github.io/dpro-line-systems-site/flyer-haishoku.pdf"
+    },
+    "futureR6Plan": [
+      "Product page adds a Tutorial/Guide entry without replacing the existing demo CTA.",
+      "demo-guide.html can link to First10 launch in read-only preview context.",
+      "Guide Center deep links are role-specific and never link directly to system-check.",
+      "Print manuals are generated from this CONTENT_PACKAGE.json and use fictional/demo screenshots only."
+    ]
+  },
+  "evidence": [
+    {
+      "file": "index.html",
+      "proves": [
+        "public navigation",
+        "plans",
+        "menus",
+        "member/owner entry"
+      ]
+    },
+    {
+      "file": "member.html",
+      "proves": [
+        "four member tabs",
+        "change-request UI",
+        "emergency notice"
+      ]
+    },
+    {
+      "file": "member.js",
+      "proves": [
+        "member APIs",
+        "change-request POST",
+        "tab behavior"
+      ]
+    },
+    {
+      "file": "reception.html",
+      "proves": [
+        "existing-recipient search",
+        "order form",
+        "internal note boundary"
+      ]
+    },
+    {
+      "file": "reception.js",
+      "proves": [
+        "order POST",
+        "change-request approval handoff",
+        "recipient data fields"
+      ]
+    },
+    {
+      "file": "owner-ipad.html",
+      "proves": [
+        "meal counts",
+        "delivery runs",
+        "kitchen preparation UI"
+      ]
+    },
+    {
+      "file": "owner-ipad.js",
+      "proves": [
+        "allowed roles",
+        "run-status POST",
+        "batch-log POST"
+      ]
+    },
+    {
+      "file": "staff.html",
+      "proves": [
+        "assigned runs",
+        "visit order",
+        "delivery-result UI"
+      ]
+    },
+    {
+      "file": "staff.js",
+      "proves": [
+        "allowed roles",
+        "delivery event POST",
+        "run-status POST"
+      ]
+    },
+    {
+      "file": "owner.html",
+      "proves": [
+        "daily summary",
+        "orders",
+        "pending requests"
+      ]
+    },
+    {
+      "file": "owner.js",
+      "proves": [
+        "cancel PATCH",
+        "request decision PATCH",
+        "dynamic mutation controls"
+      ]
+    },
+    {
+      "file": "line-link.html",
+      "proves": [
+        "LINE code issue screen",
+        "15 minute/one-time code concept"
+      ]
+    },
+    {
+      "file": "preview-mode.js",
+      "proves": [
+        "READ ONLY preview",
+        "mutation blocking",
+        "preview auto-auth"
+      ]
+    },
+    {
+      "file": "demo-guide.html",
+      "proves": [
+        "recommended 5-screen journey",
+        "official product page relation"
+      ]
+    },
+    {
+      "file": "styles.css",
+      "proves": [
+        "public/member responsive behavior"
+      ]
+    },
+    {
+      "file": "admin.css",
+      "proves": [
+        "admin responsive behavior and min-width 320"
+      ]
+    },
+    {
+      "file": ".github/workflows/haishoku-r2-central-closeout-20260826.yml",
+      "proves": [
+        "390x844 member QA contract",
+        "product/LP/A4 integration references"
+      ]
+    }
+  ],
+  "r3ImplementationNotes": {
+    "authorized": false,
+    "requirementsWhenAuthorized": [
+      "draggable First10 card with dedicated drag handle",
+      "mouse/touch/pointer",
+      "viewport clamp",
+      "highlight independent from card movement",
+      "Next/Back/Close/Esc/Skip/Resume/Replay",
+      "buttons/links/inputs are not drag-start points",
+      "keyboard-only completion",
+      "390px horizontal overflow = 0",
+      "business mutation = 0"
+    ]
+  }
+}
