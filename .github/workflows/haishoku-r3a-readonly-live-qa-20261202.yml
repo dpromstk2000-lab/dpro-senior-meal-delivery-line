@@ -1,0 +1,70 @@
+name: HAISHOKU R3A read-only live QA
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/haishoku-r3a-readonly-live-qa-20261202.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: haishoku-r3a-readonly-live-qa
+  cancel-in-progress: false
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check deployed demo only
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json,urllib.request,urllib.error,datetime,time
+          base='https://dpro-senior-meal-delivery-line-api.dpromstk2000.workers.dev'
+          origin='https://dpromstk2000-lab.github.io'
+          version='HAISHOKU-R3A-SETTINGS-READONLY-20261202'
+          facility='dpro_haishoku_demo'
+          def call(path,method='GET',body=None,token=None):
+              h={'Accept':'application/json','Origin':origin}
+              if body is not None:h['Content-Type']='application/json'
+              if token:h['Authorization']='Bearer '+token
+              req=urllib.request.Request(base+path,data=None if body is None else json.dumps(body).encode(),headers=h,method=method)
+              try:
+                  with urllib.request.urlopen(req,timeout=20) as r:return r.status,json.load(r)
+              except urllib.error.HTTPError as e:
+                  try:return e.code,json.load(e)
+                  except Exception:return e.code,{}
+          def check(label,ok):
+              if not ok:raise SystemExit('FAIL '+label)
+              print('PASS '+label,flush=True)
+          for i in range(3):
+              status,h=call('/health')
+              if status==200 and h.get('version')==version:break
+              if i<2:time.sleep(5)
+          check('01 health and version',status==200 and h.get('ok') is True and h.get('status')=='healthy' and h.get('version')==version)
+          check('02 database and production guard',h.get('dbOk') is True and h.get('productionGuard') is True and h.get('environment')=='demo' and h.get('facilityCode')==facility)
+          s,v=call('/v1/system/version')
+          check('03 version API',s==200 and v.get('workerVersion')==version and v.get('systemCode')=='HAISHOKU')
+          s,p=call('/v1/public/facility')
+          check('04 public facility',s==200 and p.get('facility',{}).get('facilityCode')==facility and p.get('settings') is not None)
+          s,p=call('/v1/admin/facility-settings')
+          check('05 unauthenticated denied',s==401 and p.get('ok') is False)
+          # No mutation payload; reject unsupported method before authentication.
+          s,p=call('/v1/admin/facility-settings','PATCH',{})
+          check('06 update route unavailable',s==405 and p.get('ok') is False)
+          # Public demo credential only. Existing login may record its normal audit log.
+          s,a=call('/v1/auth/admin','POST',{'facilityCode':facility,'managementCode':'1234'})
+          check('07 demo admin authentication',s==200 and a.get('role')=='admin' and a.get('facility',{}).get('facilityCode')==facility and bool(a.get('token')))
+          token=a['token']
+          print('::add-mask::'+token,flush=True)
+          s,d=call('/v1/admin/facility-settings',token=token)
+          check('08 authenticated settings read',s==200 and d.get('ok') is True and d.get('writeEnabled') is False and d.get('environment')=='demo' and d.get('facilityCode')==facility)
+          sections=d.get('sections',{})
+          check('09 all five sections',set(sections)=={'facility','schedule','businessDay','mealPlan','staff'} and all(isinstance(v,list) for v in sections.values()) and len(sections['facility'])==1 and len(sections['schedule'])==1)
+          fid=a['facility']['id']
+          check('10 facility scope',sections['facility'][0]['id']==fid and sections['schedule'][0]['facility_id']==fid)
+          check('11 sensitive staff fields absent',all(not set(r)&{'pin_hash','line_user_id','phone','phone_normalized','session_secret'} for r in sections['staff']))
+          today=datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9))).date().isoformat()
+          s,dash=call('/v1/admin/dashboard?serviceDate='+today,token=token)
+          check('12 existing admin dashboard',s==200 and dash.get('ok') is True and 'summary' in dash)
+          print('HAISHOKU LIVE QA 12/12 PASS; no setting writes, no LINE notifications',flush=True)
+          PY
