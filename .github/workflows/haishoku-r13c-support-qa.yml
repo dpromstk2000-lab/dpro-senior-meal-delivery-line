@@ -69,10 +69,27 @@ jobs:
             def printtest(r=r):
              page=c.new_page()
              try:
-              page.goto(base+'haishoku-support-print.html?role='+r);page.evaluate('window.print=()=>window.printCount=(window.printCount||0)+1');
-              for kind,label in [('quick','かんたん操作マニュアル（A4・1枚）'),('detail','詳細操作マニュアル（全業務）')]:
-               page.get_by_role('button',name=label,exact=True).click();page.get_by_role('button',name='印刷・PDF保存',exact=True).click();f=out/f'{r}-{kind}.pdf';page.pdf(path=str(f),prefer_css_page_size=True);d=fitz.open(f);assert (len(d)==1 if kind=='quick' else len(d)>=1);assert all(abs(x.rect.width-595)<2 and abs(x.rect.height-842)<2 for x in d);assert all(x.get_text().strip() for x in d);d.close()
-              assert page.evaluate('window.printCount')==2
+              page.goto(base+'haishoku-support-print.html?role='+r)
+              page.evaluate('() => { window.printCount = 0; window.print = () => { window.printCount += 1; }; }')
+              assert page.evaluate('window.printCount')==0, f'{r}: initial print counter is not zero'
+              for expected,(kind,label) in enumerate([('quick','かんたん操作マニュアル（A4・1枚）'),('detail','詳細操作マニュアル（全業務）')],1):
+               page.get_by_role('button',name=label,exact=True).click()
+               assert page.locator(f'.paper.{kind} h1').is_visible(), f'{r}/{kind}: manual did not render'
+               page.evaluate('() => document.fonts.ready.then(() => true)')
+               assert page.evaluate('document.fonts.status')=='loaded', f'{r}/{kind}: fonts not ready'
+               assert page.evaluate('window.printCount')==expected-1, f'{r}/{kind}: count changed before print click'
+               page.get_by_role('button',name='印刷・PDF保存',exact=True).click()
+               actual=page.evaluate('window.printCount')
+               assert actual==expected, f'{r}/{kind}: expected {expected} print calls, got {actual}'
+               f=out/f'{r}-{kind}.pdf'
+               page.pdf(path=str(f),prefer_css_page_size=True)
+               with fitz.open(f) as d:
+                assert (len(d)==1 if kind=='quick' else len(d)>=1), f'{r}/{kind}: page count {len(d)}'
+                for i,x in enumerate(d,1):
+                 assert abs(x.rect.width-595)<2 and abs(x.rect.height-842)<2, f'{r}/{kind} page {i}: invalid A4 size {x.rect}'
+                 assert x.get_text().strip(), f'{r}/{kind} page {i}: empty PDF text'
+                print(f'PRINT_EVIDENCE {r}/{kind} calls={actual} pages={len(d)} A4=PASS text=PASS fonts=loaded',flush=True)
+              assert page.evaluate('window.printCount')==2, f'{r}: final print counter is not two'
              finally:page.close()
             test('print '+r,printtest)
            for f in ['owner.html','owner-ipad.html','staff.html','reception.html','member.html','system-check.html','line-link.html','owner-settings.html']:
