@@ -1,0 +1,101 @@
+name: HAISHOKU R13C isolated browser QA
+on:
+  pull_request:
+    paths:
+      - '*.html'
+      - 'haishoku-*'
+      - '.github/workflows/haishoku-r13c-support-qa.yml'
+  push:
+    branches: [main]
+    paths:
+      - '*.html'
+      - 'haishoku-*'
+      - '.github/workflows/haishoku-r13c-support-qa.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  isolated:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install isolated test tools
+        run: |
+          pip install playwright pymupdf
+          python -m playwright install --with-deps chromium
+          sudo apt-get update
+          sudo apt-get install -y fonts-noto-cjk
+      - name: Run browser QA (loopback only; no production writes)
+        run: |
+          python -m http.server 8765 --bind 127.0.0.1 > /tmp/haishoku-http.log 2>&1 &
+          python - <<'PYTEST'
+          from playwright.sync_api import sync_playwright
+          import json,pathlib,fitz
+          base='http://127.0.0.1:8765/'
+          out=pathlib.Path('qa-artifacts');out.mkdir(exist_ok=True)
+          results=[];errors=[];blocked=[];roles=['owner','reception','kitchen','delivery','member','check']
+          with sync_playwright() as p:
+           b=p.chromium.launch(args=['--no-sandbox'])
+           c=b.new_context(viewport={'width':1440,'height':800});c.set_default_timeout(2500)
+           def route(r):
+            if r.request.url.startswith(base) and r.request.method=='GET':r.continue_()
+            else:blocked.append((r.request.method,r.request.url));r.abort()
+           c.route('**/*',route);c.on('page',lambda pg:pg.on('pageerror',lambda e:errors.append(str(e))))
+           def test(name,fn):
+            try:fn();results.append([name,'PASS']);print(name,'PASS',flush=True)
+            except Exception as e:results.append([name,'FAIL',str(e)[:500]]);print(name,'FAIL',str(e)[:300],flush=True)
+           def popup(w,r):
+            page=c.new_page()
+            try:
+             page.set_viewport_size({'width':w,'height':800});page.goto(base+'owner-demo.html?role='+r);page.locator('#pin').fill('1234');page.locator('#loginForm button').click();entry=page.locator('[data-hs-role]');assert entry.count()==1;assert page.locator('#nav button').last.inner_text()=='操作サポート';entry.click();dlg=page.locator('#hs-support-dialog');assert dlg.is_visible();assert dlg.locator('.hs-card').count()==3;grid=dlg.locator('.hs-cards').evaluate('(e)=>getComputedStyle(e).gridTemplateColumns.split(" ").length');assert grid==(1 if w<=640 else 3),grid
+             if r=='owner':page.screenshot(path=str(out/f'popup-{w}.png'))
+             page.keyboard.press('Escape');assert not dlg.is_visible();entry.click()
+             with page.expect_popup() as pop:dlg.locator('.hs-blue').click()
+             q=pop.value;q.wait_for_load_state();assert q.locator('article h2').is_visible();assert 'role='+r in q.url;q.locator('#close-tab').click();q.wait_for_event('close',timeout=2500) if not q.is_closed() else None
+             with page.expect_popup() as pop:dlg.locator('.hs-yellow').click()
+             q=pop.value;q.wait_for_load_state();assert q.locator('.paper h1').is_visible();q.close()
+             dlg.locator('.hs-green').click();tour=page.locator('#hs-tour');assert tour.is_visible();n=0
+             while tour.is_visible():
+              n+=1;assert n<20;card=tour.bounding_box();target=page.locator('.hs-highlight').bounding_box();assert card and target;assert card['x']>=0 and card['y']>=0 and card['x']+card['width']<=w+1 and card['y']+card['height']<=801,(card,target);ix=min(card['x']+card['width'],target['x']+target['width'])-max(card['x'],target['x']);iy=min(card['y']+card['height'],target['y']+target['height'])-max(card['y'],target['y']);assert ix<=0 or iy<=0,(r,w,n,card,target);tour.locator('[data-next]').click()
+             assert page.locator('[data-hs-role]').count()==1;assert not tour.is_visible()
+            finally:page.close()
+           for w in [1440,768,390,320]:
+            for r in roles:test(f'{w}px {r} popup links all tutorial steps',lambda w=w,r=r:popup(w,r))
+           for r in roles:
+            def printtest(r=r):
+             page=c.new_page()
+             try:
+              page.goto(base+'haishoku-support-print.html?role='+r);page.evaluate('window.print=()=>window.printCount=(window.printCount||0)+1');
+              for kind,label in [('quick','かんたん操作マニュアル（A4・1枚）'),('detail','詳細操作マニュアル（全業務）')]:
+               page.get_by_role('button',name=label,exact=True).click();page.get_by_role('button',name='印刷・PDF保存',exact=True).click();f=out/f'{r}-{kind}.pdf';page.pdf(path=str(f),prefer_css_page_size=True);d=fitz.open(f);assert (len(d)==1 if kind=='quick' else len(d)>=1);assert all(abs(x.rect.width-595)<2 and abs(x.rect.height-842)<2 for x in d);assert all(x.get_text().strip() for x in d);d.close()
+              assert page.evaluate('window.printCount')==2
+             finally:page.close()
+            test('print '+r,printtest)
+           for f in ['owner.html','owner-ipad.html','staff.html','reception.html','member.html','system-check.html','line-link.html','owner-settings.html']:
+            def live(f=f):
+             page=c.new_page()
+             try:
+              page.goto(base+f);e=page.locator('[data-hs-role]');assert e.count()==1;assert e.is_visible();e.click();assert page.locator('#hs-support-dialog').is_visible()
+              with page.expect_popup() as pop:page.locator('.hs-green').click()
+              pg=pop.value;pg.wait_for_load_state();assert 'tutorial=1' in pg.url;assert pg.locator('#login').is_visible();pg.close()
+             finally:page.close()
+            test('native nav '+f,live)
+           b.close()
+          (out/'results.json').write_text(json.dumps({'results':results,'page_errors':errors,'blocked':blocked},ensure_ascii=False,indent=2));print('SUMMARY',len(results),sum(x[1]=='PASS' for x in results),'page_errors',errors,'blocked',blocked)
+          # Existing member LIFF SDK is deliberately blocked in isolated QA. All non-GET attempts fail.
+          assert all(x[1]=='PASS' for x in results), 'browser assertion failure'
+          assert not errors, 'page errors'
+          assert not [x for x in blocked if x[0]!='GET'], 'unexpected write attempt'
+
+          PYTEST
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: haishoku-r13c-browser-evidence
+          path: qa-artifacts/
+          if-no-files-found: warn
