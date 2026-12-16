@@ -1,0 +1,191 @@
+name: HAISHOKU proposal R2 isolated capture
+on:
+  push:
+    branches: [proposal-capture-haishoku-20261216]
+    paths: ['.github/workflows/haishoku-proposal-capture-20261216.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: haishoku-proposal-capture-only
+  cancel-in-progress: false
+jobs:
+  capture:
+    if: github.ref == 'refs/heads/proposal-capture-haishoku-20261216'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - name: Checkout frozen HAISHOKU source
+        uses: actions/checkout@v4
+        with:
+          ref: a1d7c0e9de3e0f44232ef2de6abafcd9f5a601d2
+          path: source
+          persist-credentials: false
+      - name: Checkout frozen official product photo source
+        uses: actions/checkout@v4
+        with:
+          repository: dpromstk2000-lab/dpro-line-systems-site
+          ref: cfbaf31566aa8da3aa63464ff3c7cb567f48387b
+          path: product
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install browser and Japanese fonts
+        run: |
+          pip install playwright pillow
+          python -m playwright install --with-deps chromium
+          sudo apt-get update
+          sudo apt-get install -y fonts-noto-cjk
+      - name: Capture original isolated DEMO and original cover photo
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C source rev-parse HEAD)" = 'a1d7c0e9de3e0f44232ef2de6abafcd9f5a601d2'
+          test "$(git -C product rev-parse HEAD)" = 'cfbaf31566aa8da3aa63464ff3c7cb567f48387b'
+          mkdir -p capture-evidence/screens
+          python -m http.server 8765 --bind 127.0.0.1 --directory source >/tmp/haishoku-capture-http.log 2>&1 &
+          SERVER_PID=$!
+          trap 'kill "$SERVER_PID" 2>/dev/null || true' EXIT
+          python - <<'PY'
+          from playwright.sync_api import sync_playwright
+          from pathlib import Path
+          from datetime import datetime, timezone, date, timedelta
+          from html.parser import HTMLParser
+          from PIL import Image
+          import base64, hashlib, json, csv, time
+          out=Path('capture-evidence'); screens=out/'screens'; base='http://127.0.0.1:8765/'
+          source_sha='a1d7c0e9de3e0f44232ef2de6abafcd9f5a601d2'
+          product_sha='cfbaf31566aa8da3aa63464ff3c7cb567f48387b'
+          manifest=[]; results=[]; blocked=[]; allowed=[]; errors=[]; cover={}
+          def sha(p): return hashlib.sha256(p.read_bytes()).hexdigest()
+          def now(): return datetime.now(timezone.utc).isoformat()
+          def test(label, fn):
+              try:
+                  fn(); results.append({'test':label,'status':'PASS'}); print('PASS',label,flush=True)
+              except Exception as e:
+                  results.append({'test':label,'status':'FAIL','error':str(e)[:500]}); print('FAIL',label,str(e)[:300],flush=True)
+          class PhotoParser(HTMLParser):
+              def __init__(self): super().__init__(); self.images=[]
+              def handle_starttag(self,tag,attrs):
+                  if tag=='img': self.images.append(dict(attrs))
+          def photo():
+              lp=Path('product/lp-haishoku.html'); parser=PhotoParser(); parser.feed(lp.read_text(encoding='utf-8'))
+              candidates=[i for i in parser.images if i.get('alt')=='高齢者宅で配食スタッフが弁当を手渡す高齢者向け配食サービスの場面' and i.get('src','').startswith('data:image/jpeg;base64,')]
+              assert len(candidates)==1, 'original hero photo not uniquely identified'
+              f=out/'cover-original.jpg'; f.write_bytes(base64.b64decode(candidates[0]['src'].split(',',1)[1],validate=True))
+              with Image.open(f) as im:
+                  im.verify()
+              with Image.open(f) as im: width,height=im.size
+              cover.update({'file':f.name,'sha256':sha(f),'width':width,'height':height,'alt':candidates[0]['alt'],'source_sha':product_sha,'source_file':'lp-haishoku.html','source_file_sha256':sha(lp),'source_url':f'https://github.com/dpromstk2000-lab/dpro-line-systems-site/blob/{product_sha}/lp-haishoku.html','captured_at':now()})
+              assert width>300 and height>200
+          test('official original hero photo',photo)
+          with sync_playwright() as pw:
+              browser=pw.chromium.launch(args=['--no-sandbox'])
+              context=browser.new_context(viewport={'width':1440,'height':1000},locale='ja-JP',timezone_id='Asia/Tokyo',service_workers='block')
+              context.set_default_timeout(5000)
+              def route(r):
+                  item={'method':r.request.method,'url':r.request.url}
+                  if item['method']=='GET' and item['url'].startswith(base): allowed.append(item);r.continue_()
+                  else: blocked.append(item);r.abort()
+              context.route('**/*',route)
+              context.on('page',lambda pg:pg.on('pageerror',lambda e:errors.append(str(e))))
+              page=context.new_page();page.on('dialog',lambda d:d.accept() if d.type=='confirm' else d.dismiss())
+              page.set_default_timeout(5000)
+              def click(act): page.locator('[data-act='+json.dumps(act)+']').first.click()
+              def login(role, first=False):
+                  if first: page.goto(base+'owner-demo.html?role='+role,wait_until='load')
+                  else:
+                      if page.locator('#app').is_visible(): click('logout')
+                      click('role:'+role)
+                  page.locator('#pin').fill('1234');page.locator('#loginForm button').click();assert page.locator('#app').is_visible()
+              def capture(name,role,route_name,full=False):
+                  page.evaluate('document.fonts.ready');page.evaluate('window.scrollTo(0,0)')
+                  assert page.locator('#app').is_visible() or name=='00-login'
+                  assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'horizontal overflow'
+                  f=screens/(name+'.png');page.screenshot(path=str(f),full_page=full,animations='disabled')
+                  with Image.open(f) as im: width,height=im.size
+                  manifest.append({'file':'screens/'+f.name,'sha256':sha(f),'width':width,'height':height,'captured_at':now(),'role':role,'route':route_name,'url':page.url,'source_sha':source_sha,'viewport':page.viewport_size,'condition':'unmodified owner-demo.html; loopback GET only; fictitious sessionStorage data; no real API','status':'PASS'})
+              def first_login():
+                  page.goto(base+'owner-demo.html?role=owner');capture('00-login','owner','login')
+                  page.locator('#pin').fill('0000');page.locator('#loginForm button').click();assert page.locator('#login').is_visible()
+                  page.locator('#pin').fill('1234');page.locator('#loginForm button').click();assert page.locator('#app').is_visible()
+                  capture('01-owner-dashboard','owner','dashboard')
+              test('login incorrect and correct PIN',first_login)
+              def owner_view(v):
+                  click('view:'+v);assert page.locator('#heading').is_visible();capture('owner-'+v,'owner',v)
+              for v in ['calendar','orders','requests','reception','clients','facility','schedule','plans','stafflist','line','check']:
+                  test('owner '+v,lambda v=v:owner_view(v))
+              def calendars():
+                  click('view:calendar')
+                  for mode in ['day','week','month']:
+                      click('mode:'+mode);capture('calendar-'+mode,'owner','calendar/'+mode)
+              test('daily weekly monthly calendars',calendars)
+              def order_filters():
+                  click('view:orders')
+                  for f in ['lunch','dinner','delivered','exceptions']:
+                      click('orders:'+f);capture('orders-'+f,'owner','orders/'+f)
+              test('order status filters',order_filters)
+              def settings():
+                  click('view:facility');page.locator('#facilityForm [name=name]').fill('サンプル配食事業所（模擬保存）');page.locator('#facilityForm button[type=submit]').click()
+                  assert '保存しました' in page.locator('#msg').inner_text();capture('settings-saved','owner','facility/saved')
+                  page.reload();login('owner');click('view:facility');assert page.locator('#facilityForm [name=name]').input_value()=='サンプル配食事業所（模擬保存）'
+                  capture('settings-reload','owner','facility/reload')
+              test('settings save and reload in same session',settings)
+              def order_flow():
+                  login('reception');capture('reception-form','reception','dashboard')
+                  form=page.locator('#orderForm');form.locator('[name=client]').select_option('M01');form.locator('[name=period]').select_option('dinner')
+                  today=page.evaluate("new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Tokyo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())")
+                  d=date.fromisoformat(today)
+                  while d.weekday()==6: d+=timedelta(days=1)
+                  form.locator('[name=date]').fill(d.isoformat());form.locator('[name=qty]').fill('2');form.locator('[name=note]').fill('隔離撮影用の架空注文');form.locator('button[type=submit],button:not([type])').last.click()
+                  assert '保存しました' in page.locator('#msg').inner_text();capture('reception-saved','reception','order/saved')
+                  state=page.evaluate("JSON.parse(sessionStorage.getItem('haishoku-isolated-demo-r1'))")
+                  added=next(o for o in state['orders'] if o.get('note')=='隔離撮影用の架空注文');oid=added['id'];assert added['status']=='confirmed'
+                  login('owner');click('view:orders');click('orders:all');page.locator('#serviceDate').fill(d.isoformat());assert page.get_by_text('隔離撮影用の架空注文',exact=False).is_visible();capture('owner-order-reflected','owner','orders/reflected')
+                  login('kitchen');page.set_viewport_size({'width':1024,'height':768});page.locator('#serviceDate').fill(d.isoformat());capture('kitchen-before','kitchen','dashboard')
+                  for stage in ['preparing','ready','out_for_delivery']:
+                      click('status:'+oid+':'+stage);assert '保存しました' in page.locator('#msg').inner_text();capture('kitchen-'+stage,'kitchen','order/'+stage)
+                  login('delivery');page.set_viewport_size({'width':390,'height':844});page.locator('#serviceDate').fill(d.isoformat());capture('delivery-route','delivery','dashboard',True)
+                  click('status:'+oid+':delivered');assert '配達完了' in page.locator('#msg').inner_text();capture('delivery-completed','delivery','order/delivered',True)
+                  login('owner');page.set_viewport_size({'width':1440,'height':1000});click('view:orders');page.locator('#serviceDate').fill(d.isoformat());click('orders:delivered');assert page.get_by_text('隔離撮影用の架空注文',exact=False).is_visible();capture('owner-completed-reflected','owner','orders/delivered/reflected')
+              test('order reception kitchen delivery owner reflection',order_flow)
+              def requests():
+                  login('member');page.set_viewport_size({'width':390,'height':844});capture('member-schedule','member','dashboard')
+                  form=page.locator('#requestForm');form.scroll_into_view_if_needed();form.locator('[name=note]').fill('隔離撮影用の架空依頼');form.locator('button').click();assert '保存しました' in page.locator('#msg').inner_text();capture('member-request-history','member','request/saved',True)
+                  state=page.evaluate("JSON.parse(sessionStorage.getItem('haishoku-isolated-demo-r1'))");rid=next(r['id'] for r in state['requests'] if r.get('note')=='隔離撮影用の架空依頼')
+                  login('owner');page.set_viewport_size({'width':1440,'height':1000});click('view:requests');assert page.get_by_text('隔離撮影用の架空依頼',exact=False).is_visible();capture('owner-request-reflected','owner','requests/pending')
+                  click('approve:'+rid);assert '対応済み' in page.locator('#msg').inner_text();capture('owner-request-processed','owner','requests/processed')
+              test('family change request and owner handling',requests)
+              def cancel_order():
+                  login('owner');click('view:orders');click('orders:all');button=page.locator('[data-act^="cancel:"]').first;assert button.is_visible();oid=button.get_attribute('data-act').split(':',1)[1];button.click();assert 'キャンセルしました' in page.locator('#msg').inner_text();state=page.evaluate("JSON.parse(sessionStorage.getItem('haishoku-isolated-demo-r1'))");assert next(o for o in state['orders'] if o['id']==oid)['status']=='cancelled';capture('owner-cancelled','owner','orders/cancelled')
+              test('isolated order cancellation',cancel_order)
+              for width in [1440,768,390,320]:
+                  for role in ['owner','reception','kitchen','delivery','member','check']:
+                      def responsive(width=width,role=role):
+                          page.set_viewport_size({'width':width,'height':844});login(role);capture(f'{role}-{width}',role,'dashboard');assert page.locator('[data-hs-role]').count()==1
+                      test(f'{role} {width}px',responsive)
+              def support():
+                  page.set_viewport_size({'width':1440,'height':1000});login('owner');page.locator('[data-hs-role]').click();assert page.locator('#hs-support-dialog').is_visible();assert page.locator('.hs-card').count()==3;capture('support-popup','owner','support');page.keyboard.press('Escape')
+              test('support popup three cards',support)
+              def check():
+                  login('check');click('check');assert '未接続' in page.locator('#checkResult').inner_text();capture('system-check','check','simulated check')
+              test('simulated system check',check)
+              browser.close()
+          payload={'source_sha':source_sha,'product_sha':product_sha,'results':results,'screens':manifest,'cover':cover,'allowed_requests':allowed,'blocked_requests':blocked,'page_errors':errors,'passed':sum(r['status']=='PASS' for r in results),'total':len(results)}
+          (out/'capture-results.json').write_text(json.dumps(payload,ensure_ascii=False,indent=2),encoding='utf-8')
+          (out/'capture-manifest.json').write_text(json.dumps(manifest,ensure_ascii=False,indent=2),encoding='utf-8')
+          (out/'cover-source.json').write_text(json.dumps(cover,ensure_ascii=False,indent=2),encoding='utf-8')
+          (out/'SHA256SUMS.txt').write_text(''.join(sha(p)+'  '+str(p.relative_to(out))+'\n' for p in sorted(out.rglob('*')) if p.is_file() and p.name!='SHA256SUMS.txt'),encoding='utf-8')
+          print('SUMMARY',payload['passed'],'/',payload['total'],'screens',len(manifest),'blocked',len(blocked),'page_errors',len(errors),flush=True)
+          assert payload['passed']==payload['total'], 'capture/operation assertion failure'
+          assert not blocked and not errors, 'unexpected network attempts or page errors; review required'
+          PY
+      - name: Upload original image evidence and QA log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: haishoku-proposal-r2-capture-evidence
+          path: capture-evidence/
+          if-no-files-found: error
+          retention-days: 7
