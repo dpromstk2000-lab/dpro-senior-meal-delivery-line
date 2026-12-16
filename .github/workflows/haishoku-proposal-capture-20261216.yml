@@ -1,11 +1,11 @@
-name: HAISHOKU proposal R2 isolated capture
+name: HAISHOKU proposal R3 isolated repair and capture
 on:
   push:
     branches: [proposal-capture-haishoku-20261216]
     paths: ['.github/workflows/haishoku-proposal-capture-20261216.yml']
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 concurrency:
   group: haishoku-proposal-capture-only
   cancel-in-progress: false
@@ -13,12 +13,13 @@ jobs:
   capture:
     if: github.ref == 'refs/heads/proposal-capture-haishoku-20261216'
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 18
     steps:
-      - name: Checkout frozen HAISHOKU source
+      - name: Checkout exact isolated branch run SHA
         uses: actions/checkout@v4
         with:
-          ref: a1d7c0e9de3e0f44232ef2de6abafcd9f5a601d2
+          ref: ${{ github.sha }}
+          fetch-depth: 0
           path: source
           persist-credentials: false
       - name: Checkout frozen official product photo source
@@ -33,15 +34,57 @@ jobs:
           python-version: '3.12'
       - name: Install browser and Japanese fonts
         run: |
-          pip install playwright pillow
+          pip install playwright pillow pyyaml pymupdf
           python -m playwright install --with-deps chromium
           sudo apt-get update
           sudo apt-get install -y fonts-noto-cjk
-      - name: Capture original isolated DEMO and original cover photo
+      - name: Repair isolated source and create local candidate commit
+        shell: bash
+        env:
+          RUN_SHA: ${{ github.sha }}
+          RUN_REF: ${{ github.ref }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          test "$REPO" = 'dpromstk2000-lab/dpro-senior-meal-delivery-line'
+          test "$RUN_REF" = 'refs/heads/proposal-capture-haishoku-20261216'
+          test "$(git -C source rev-parse HEAD)" = "$RUN_SHA"
+          test "$(git -C source ls-remote origin refs/heads/main | cut -f1)" = 'a1d7c0e9de3e0f44232ef2de6abafcd9f5a601d2'
+          test "$(git -C source ls-remote origin refs/heads/proposal-capture-haishoku-20261216 | cut -f1)" = "$RUN_SHA"
+          git -C source merge-base --is-ancestor 'a1d7c0e9de3e0f44232ef2de6abafcd9f5a601d2' HEAD
+          test "$(git -C source diff --name-only 'a1d7c0e9de3e0f44232ef2de6abafcd9f5a601d2' HEAD)" = '.github/workflows/haishoku-proposal-capture-20261216.yml'
+          test "$(git -C source rev-parse HEAD:owner-demo.html)" = '4511b73dbbdee840cb58db0f72c1689bb0cbc413'
+          mkdir -p capture-evidence
+          python - <<'PY'
+          from pathlib import Path
+          import hashlib, subprocess
+          p=Path('source/owner-demo.html')
+          s=p.read_text(encoding='utf-8')
+          a="if(!data.settings)data.settings=defaultSettings();function save()"
+          b="data.requests.push({id:'R'+data.seq++,"
+          fix="if(!data.settings)data.settings=defaultSettings();function nextRequestId(){let id;do{id='R'+data.seq++}while(data.requests.some(r=>r.id===id));return id}const seenRequestIds=new Set();for(const request of data.requests){if(seenRequestIds.has(request.id))request.id=nextRequestId();seenRequestIds.add(request.id)}function save()"
+          assert s.count(a)==1 and s.count(b)==1, 'unexpected original source: refuse repair'
+          fixed=s.replace(a,fix).replace(b,"data.requests.push({id:nextRequestId(),")
+          assert fixed!=s and fixed.replace(fix,a).replace("data.requests.push({id:nextRequestId(),",b)==s
+          p.write_bytes(fixed.encode('utf-8'))
+          print('original_sha256',hashlib.sha256(s.encode()).hexdigest())
+          print('corrected_sha256',hashlib.sha256(p.read_bytes()).hexdigest())
+          PY
+          test "$(git -C source diff --name-only)" = 'owner-demo.html'
+          git -C source diff --check
+          git -C source diff -- owner-demo.html > capture-evidence/HAISHOKU-DEMO-REQ-ID-001.patch
+          git -C source config user.name 'github-actions[bot]'
+          git -C source config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git -C source add -- owner-demo.html
+          git -C source commit -m 'Fix HAISHOKU-DEMO-REQ-ID-001 in isolated proposal branch'
+          test "$(git -C source diff --name-only "$RUN_SHA" HEAD)" = 'owner-demo.html'
+          git -C source rev-parse HEAD > capture-evidence/candidate-sha.txt
+          cp source/owner-demo.html capture-evidence/owner-demo.html
+      - name: Capture corrected isolated DEMO and original cover photo
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git -C source rev-parse HEAD)" = 'a1d7c0e9de3e0f44232ef2de6abafcd9f5a601d2'
+          test "$(git -C source rev-parse HEAD)" = "$(cat capture-evidence/candidate-sha.txt)"
           test "$(git -C product rev-parse HEAD)" = 'cfbaf31566aa8da3aa63464ff3c7cb567f48387b'
           mkdir -p capture-evidence/screens
           python -m http.server 8765 --bind 127.0.0.1 --directory source >/tmp/haishoku-capture-http.log 2>&1 &
@@ -55,7 +98,7 @@ jobs:
           from PIL import Image
           import base64, hashlib, json, csv, time
           out=Path('capture-evidence'); screens=out/'screens'; base='http://127.0.0.1:8765/'
-          source_sha='a1d7c0e9de3e0f44232ef2de6abafcd9f5a601d2'
+          source_sha=(out/'candidate-sha.txt').read_text().strip()
           product_sha='cfbaf31566aa8da3aa63464ff3c7cb567f48387b'
           manifest=[]; results=[]; blocked=[]; allowed=[]; errors=[]; cover={}
           def sha(p): return hashlib.sha256(p.read_bytes()).hexdigest()
@@ -105,7 +148,7 @@ jobs:
                   assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'horizontal overflow'
                   f=screens/(name+'.png');page.screenshot(path=str(f),full_page=full,animations='disabled')
                   with Image.open(f) as im: width,height=im.size
-                  manifest.append({'file':'screens/'+f.name,'sha256':sha(f),'width':width,'height':height,'captured_at':now(),'role':role,'route':route_name,'url':page.url,'source_sha':source_sha,'viewport':page.viewport_size,'condition':'unmodified owner-demo.html; loopback GET only; fictitious sessionStorage data; no real API','status':'PASS'})
+                  manifest.append({'file':'screens/'+f.name,'sha256':sha(f),'width':width,'height':height,'captured_at':now(),'role':role,'route':route_name,'url':page.url,'source_sha':source_sha,'viewport':page.viewport_size,'condition':'corrected candidate owner-demo.html; loopback GET only; fictitious sessionStorage data; no real API','status':'PASS'})
               def first_login():
                   page.goto(base+'owner-demo.html?role=owner');capture('00-login','owner','login')
                   page.locator('#pin').fill('0000');page.locator('#loginForm button').click();assert page.locator('#login').is_visible()
@@ -150,13 +193,39 @@ jobs:
                   click('status:'+oid+':delivered');assert '配達完了' in page.locator('#msg').inner_text();capture('delivery-completed','delivery','order/delivered',True)
                   login('owner');page.set_viewport_size({'width':1440,'height':1000});click('view:orders');page.locator('#serviceDate').fill(d.isoformat());click('orders:delivered');assert page.get_by_text('隔離撮影用の架空注文',exact=False).is_visible();capture('owner-completed-reflected','owner','orders/delivered/reflected')
               test('order reception kitchen delivery owner reflection',order_flow)
+              def read_state(): return page.evaluate("JSON.parse(sessionStorage.getItem('haishoku-isolated-demo-r1'))")
+              def unique_requests(state):
+                  ids=[r['id'] for r in state['requests']]; assert len(ids)==len(set(ids)), 'duplicate request ID'
               def requests():
+                  before=read_state(); unique_requests(before)
                   login('member');page.set_viewport_size({'width':390,'height':844});capture('member-schedule','member','dashboard')
                   form=page.locator('#requestForm');form.scroll_into_view_if_needed();form.locator('[name=note]').fill('隔離撮影用の架空依頼');form.locator('button').click();assert '保存しました' in page.locator('#msg').inner_text();capture('member-request-history','member','request/saved',True)
                   state=page.evaluate("JSON.parse(sessionStorage.getItem('haishoku-isolated-demo-r1'))");rid=next(r['id'] for r in state['requests'] if r.get('note')=='隔離撮影用の架空依頼')
                   login('owner');page.set_viewport_size({'width':1440,'height':1000});click('view:requests');assert page.get_by_text('隔離撮影用の架空依頼',exact=False).is_visible();capture('owner-request-reflected','owner','requests/pending')
-                  click('approve:'+rid);assert '対応済み' in page.locator('#msg').inner_text();capture('owner-request-processed','owner','requests/processed')
+                  click('approve:'+rid);assert '対応済み' in page.locator('#msg').inner_text();after=read_state();unique_requests(after);assert next(r for r in after['requests'] if r['id']==rid)['status']=='approved';assert all(r in after['requests'] for r in before['requests']), 'old request modified';capture('owner-request-processed','owner','requests/processed')
               test('family change request and owner handling',requests)
+              def repeated_requests():
+                  login('member');page.set_viewport_size({'width':390,'height':844});before=read_state();unique_requests(before)
+                  for note in ['回帰確認・休止A','回帰確認・休止B']:
+                      form=page.locator('#requestForm');form.locator('[name=type]').select_option(label='休止');form.locator('[name=note]').fill(note);form.locator('button').click();assert '保存しました' in page.locator('#msg').inner_text();unique_requests(read_state())
+                  st=read_state();a,b=[next(r for r in st['requests'] if r.get('note')==n)['id'] for n in ['回帰確認・休止A','回帰確認・休止B']];assert a!=b
+                  login('owner');page.set_viewport_size({'width':1440,'height':1000});click('view:requests');click('approve:'+a);assert '対応済み' in page.locator('#msg').inner_text();click('reject:'+b);assert '対応不可' in page.locator('#msg').inner_text();capture('owner-request-two-results','owner','requests/approve-reject')
+                  st=read_state();unique_requests(st);assert next(r for r in st['requests'] if r['id']==a)['status']=='approved';assert next(r for r in st['requests'] if r['id']==b)['status']=='rejected';assert all(r in st['requests'] for r in before['requests'])
+                  page.reload();login('member');st=read_state();unique_requests(st);assert next(r for r in st['requests'] if r['id']==a)['status']=='approved';assert next(r for r in st['requests'] if r['id']==b)['status']=='rejected';assert '対応済み' in page.locator('#content').inner_text() and '対応不可' in page.locator('#content').inner_text();capture('member-request-reload','member','requests/reload',True)
+              test('multiple unique requests approve reject reload role reflection',repeated_requests)
+              def additional_request():
+                  before=read_state();login('member');page.set_viewport_size({'width':390,'height':844});form=page.locator('#requestForm');form.locator('[name=type]').select_option(label='追加')
+                  d=date.fromisoformat(form.locator('[name=date]').input_value())+timedelta(days=21)
+                  while d.weekday()==6: d+=timedelta(days=1)
+                  form.locator('[name=date]').fill(d.isoformat());form.locator('[name=period]').select_option('dinner');form.locator('[name=note]').fill('回帰確認・追加依頼');form.locator('button').click();assert '保存しました' in page.locator('#msg').inner_text();st=read_state();unique_requests(st);rid=next(r['id'] for r in st['requests'] if r.get('note')=='回帰確認・追加依頼')
+                  login('owner');page.set_viewport_size({'width':1440,'height':1000});click('view:requests');click('addreq:'+rid);form=page.locator('#orderForm');assert form.locator('[name=client]').input_value()=='M01';assert form.locator('[name=date]').input_value()==d.isoformat();assert form.locator('[name=period]').input_value()=='dinner';capture('owner-additional-order','owner','requests/additional-order')
+                  form.locator('button[type=submit],button:not([type])').last.click();assert '保存しました' in page.locator('#msg').inner_text();st=read_state();unique_requests(st);assert next(r for r in st['requests'] if r['id']==rid)['status']=='approved';assert len(st['orders'])==len(before['orders'])+1;assert any(o['client']=='M01' and o['date']==d.isoformat() and o['period']=='dinner' and o['status']=='confirmed' for o in st['orders']);assert all(r in st['requests'] for r in before['requests']);capture('owner-additional-processed','owner','requests/additional-processed')
+              test('additional request exact linked order and original requests preserved',additional_request)
+              def legacy_migration():
+                  # Reproduce an old duplicate in this isolated tab only. No application or network mock.
+                  before=read_state();unique_requests(before);page.evaluate("""() => {const k='haishoku-isolated-demo-r1',s=JSON.parse(sessionStorage.getItem(k));s.requests.push({...s.requests[0],note:'旧版重複ID・架空移行確認',status:'pending'});s.seq=1;sessionStorage.setItem(k,JSON.stringify(s));}""")
+                  page.reload();login('owner');st=read_state();unique_requests(st);assert len(st['requests'])==len(before['requests'])+1;assert all(r in st['requests'] for r in before['requests']);assert st['orders']==before['orders'] and st['settings']==before['settings'];m=next(r for r in st['requests'] if r.get('note')=='旧版重複ID・架空移行確認');assert m['id']!=before['requests'][0]['id'];click('view:requests');click('approve:'+m['id']);assert '対応済み' in page.locator('#msg').inner_text();assert next(r for r in read_state()['requests'] if r['id']==m['id'])['status']=='approved';page.reload();login('owner');unique_requests(read_state());assert next(r for r in read_state()['requests'] if r['id']==m['id'])['status']=='approved'
+              test('legacy duplicate session migration preserves requests orders settings',legacy_migration)
               def cancel_order():
                   login('owner');click('view:orders');click('orders:all');button=page.locator('[data-act^="cancel:"]').first;assert button.is_visible();oid=button.get_attribute('data-act').split(':',1)[1];button.click();assert 'キャンセルしました' in page.locator('#msg').inner_text();state=page.evaluate("JSON.parse(sessionStorage.getItem('haishoku-isolated-demo-r1'))");assert next(o for o in state['orders'] if o['id']==oid)['status']=='cancelled';capture('owner-cancelled','owner','orders/cancelled')
               test('isolated order cancellation',cancel_order)
@@ -181,11 +250,70 @@ jobs:
           assert payload['passed']==payload['total'], 'capture/operation assertion failure'
           assert not blocked and not errors, 'unexpected network attempts or page errors; review required'
           PY
+      - name: Run unchanged R13C browser regression (38 checks)
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          from pathlib import Path
+          import yaml, subprocess, sys, time, shutil
+          root=Path.cwd(); source=root/'source'; out=root/'capture-evidence'; out.mkdir(exist_ok=True)
+          wf=source/'.github/workflows/haishoku-r13c-support-qa.yml'
+          data=yaml.safe_load(wf.read_text(encoding='utf-8'))
+          candidates=[s['run'] for s in data['jobs']['isolated']['steps'] if s.get('name')=='Run browser QA (loopback only; no production writes)']
+          assert len(candidates)==1
+          raw=candidates[0]; begin="python - <<'PYTEST'\n"; assert raw.count(begin)==1 and raw.rstrip().endswith('PYTEST')
+          script=raw.split(begin,1)[1].rsplit('PYTEST',1)[0]
+          compile(script,'R13C original browser QA','exec')
+          with (out/'r13c-regression.log').open('w',encoding='utf-8') as log:
+              server=subprocess.Popen([sys.executable,'-m','http.server','8765','--bind','127.0.0.1'],cwd=source,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+              try:
+                  time.sleep(1); run=subprocess.run([sys.executable,'-u','-c',script],cwd=source,stdout=log,stderr=subprocess.STDOUT,timeout=420)
+              finally:
+                  server.terminate(); server.wait(timeout=10)
+          if (source/'qa-artifacts').exists(): shutil.copytree(source/'qa-artifacts',out/'r13c-regression',dirs_exist_ok=True)
+          print((out/'r13c-regression.log').read_text(encoding='utf-8'))
+          assert run.returncode==0, 'original R13C browser regression failed'
+          import json
+          r=json.loads((out/'r13c-regression/results.json').read_text())
+          assert len(r['results'])==38 and all(x[1]=='PASS' for x in r['results']) and not r['page_errors'] and not [x for x in r['blocked'] if x[0]!='GET']
+          PY
+      - name: Push tested repair commit only to approved isolated branch
+        shell: bash
+        env:
+          RUN_SHA: ${{ github.sha }}
+          RUN_REF: ${{ github.ref }}
+          REPO: ${{ github.repository }}
+          PUSH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$REPO" = 'dpromstk2000-lab/dpro-senior-meal-delivery-line'
+          test "$RUN_REF" = 'refs/heads/proposal-capture-haishoku-20261216'
+          test "$(git -C source rev-parse HEAD)" = "$(cat capture-evidence/candidate-sha.txt)"
+          test "$(git -C source rev-parse HEAD^)" = "$RUN_SHA"
+          test "$(git -C source diff --name-only "$RUN_SHA" HEAD)" = 'owner-demo.html'
+          test "$(git -C source ls-remote origin refs/heads/main | cut -f1)" = 'a1d7c0e9de3e0f44232ef2de6abafcd9f5a601d2'
+          test "$(git -C source ls-remote origin refs/heads/proposal-capture-haishoku-20261216 | cut -f1)" = "$RUN_SHA"
+          # Do not persist credentials. Explicit non-force branch refspec; no main writes.
+          AUTH=$(printf 'x-access-token:%s' "$PUSH_TOKEN" | base64 -w0)
+          echo "::add-mask::$AUTH"
+          GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://github.com/.extraheader GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $AUTH" git -C source push origin HEAD:refs/heads/proposal-capture-haishoku-20261216
+          test "$(git -C source ls-remote origin refs/heads/proposal-capture-haishoku-20261216 | cut -f1)" = "$(cat capture-evidence/candidate-sha.txt)"
+          test "$(git -C source ls-remote origin refs/heads/main | cut -f1)" = 'a1d7c0e9de3e0f44232ef2de6abafcd9f5a601d2'
+          printf 'isolated_branch=proposal-capture-haishoku-20261216\nverified_head=%s\nmain_unchanged=a1d7c0e9de3e0f44232ef2de6abafcd9f5a601d2\n' "$(cat capture-evidence/candidate-sha.txt)" > capture-evidence/proposal-capture-haishoku-20261216_VERIFICATION.txt
+      - name: Final evidence hashes
+        if: always()
+        shell: bash
+        run: |
+          if test -d capture-evidence; then
+            cd capture-evidence
+            find . -type f ! -name SHA256SUMS.txt -print0 | sort -z | xargs -0 -r sha256sum > SHA256SUMS.txt
+          fi
       - name: Upload original image evidence and QA log
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: haishoku-proposal-r2-capture-evidence
+          name: haishoku-proposal-r3-capture-evidence
           path: capture-evidence/
           if-no-files-found: error
           retention-days: 7
