@@ -250,7 +250,7 @@ jobs:
           assert payload['passed']==payload['total'], 'capture/operation assertion failure'
           assert not blocked and not errors, 'unexpected network attempts or page errors; review required'
           PY
-      - name: Run unchanged R13C browser regression (38 checks)
+      - name: Run R13C browser regression with close-event adapter (38 checks)
         shell: bash
         run: |
           set -euo pipefail
@@ -264,7 +264,17 @@ jobs:
           assert len(candidates)==1
           raw=candidates[0]; begin="python - <<'PYTEST'\n"; assert raw.count(begin)==1 and raw.rstrip().endswith('PYTEST')
           script=raw.split(begin,1)[1].rsplit('PYTEST',1)[0]
-          compile(script,'R13C original browser QA','exec')
+          import hashlib, json
+          original_script=script
+          close_old="q.locator('#close-tab').click();q.wait_for_event('close',timeout=2500) if not q.is_closed() else None"
+          close_new='close_guide_tab(q,page)'
+          helper="def close_guide_tab(q, page):\n    from playwright.sync_api import Error\n    button=q.locator('#close-tab')\n    assert not q.is_closed() and not page.is_closed()\n    assert button.is_visible() and button.is_enabled(), 'guide close button unavailable'\n    with q.expect_event('close', timeout=5000) as closed:\n        try:\n            button.click(no_wait_after=True, timeout=4000)\n        except Error as exc:\n            # A real window.close() may terminate click transport before its acknowledgement.\n            if 'Target page, context or browser has been closed' not in str(exc) or not q.is_closed() or page.is_closed():\n                raise\n    assert closed.value is q and q.is_closed() and not page.is_closed(), 'guide did not close while parent remained open'\n    print('R13C_CLOSE_EVIDENCE guide closed; parent remains open',flush=True)\n"
+          marker='with sync_playwright() as p:'
+          assert script.count(close_old)==1 and script.count(marker)==1, 'unexpected R13C source; refuse adapter'
+          script=script.replace(close_old,close_new).replace(marker,helper+'\n'+marker)
+          assert script.replace(helper+'\n'+marker,marker).replace(close_new,close_old)==original_script
+          (out/'r13c-close-adapter.json').write_text(json.dumps({'scope':'temporary regression runner only; original workflow unchanged','original_sha256':hashlib.sha256(original_script.encode()).hexdigest(),'adapted_sha256':hashlib.sha256(script.encode()).hexdigest(),'checks':38,'original_close':close_old,'adapter':helper},ensure_ascii=False,indent=2),encoding='utf-8')
+          compile(script,'R13C browser QA with close-event adapter','exec')
           with (out/'r13c-regression.log').open('w',encoding='utf-8') as log:
               server=subprocess.Popen([sys.executable,'-m','http.server','8765','--bind','127.0.0.1'],cwd=source,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
               try:
@@ -273,7 +283,8 @@ jobs:
                   server.terminate(); server.wait(timeout=10)
           if (source/'qa-artifacts').exists(): shutil.copytree(source/'qa-artifacts',out/'r13c-regression',dirs_exist_ok=True)
           print((out/'r13c-regression.log').read_text(encoding='utf-8'))
-          assert run.returncode==0, 'original R13C browser regression failed'
+          assert run.returncode==0, 'R13C browser regression failed'
+          assert (out/'r13c-regression.log').read_text(encoding='utf-8').count('R13C_CLOSE_EVIDENCE guide closed; parent remains open')==24, 'all 24 role/width guide tabs must close successfully'
           import json
           r=json.loads((out/'r13c-regression/results.json').read_text())
           assert len(r['results'])==38 and all(x[1]=='PASS' for x in r['results']) and not r['page_errors'] and not [x for x in r['blocked'] if x[0]!='GET']
